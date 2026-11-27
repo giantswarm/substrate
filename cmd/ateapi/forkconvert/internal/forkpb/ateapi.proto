@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 // Frozen copy of the ateapi.proto of the Giant Swarm 1.x line (commit
 // 477699dbe8d2, pkg/proto/ateapipb/ateapi.proto), under its own proto package so
 // it registers beside substrate.ateapi.v1. Only the package and go_package
