@@ -5,6 +5,7 @@ theme: version-pins
 category: pin
 status: carried
 commits:
+  - 'test: clear lint diagnostics in migrated logging tests'
   - 'fix(deps): require OpenTelemetry 1.47.0 and use its log provider API'
 upstream:
   outcome: drops-at-repin
