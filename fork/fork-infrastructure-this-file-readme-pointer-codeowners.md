@@ -5,6 +5,7 @@ theme: ci-publish-infra
 category: infra
 status: carried
 commits:
+  - 'ci: restore verification tools on the re-pin candidate'
   - 'chore(fork): the Giant Swarm line''s CI, publish, sync and ledger checks on kagent-dev/substrate v1.0.1'
   - 'ci(e2e): run the networking suite on the Envoy ext_proc dataplane'
   - 'ci(fork): one commit carries a change with its ledger file'

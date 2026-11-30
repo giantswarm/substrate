@@ -49,7 +49,7 @@
 # yamllint disable rule:line-length
 name: sync-upstream
 
-on:
+"on":
   schedule:
     - cron: "23 5 * * 1"
   workflow_dispatch:

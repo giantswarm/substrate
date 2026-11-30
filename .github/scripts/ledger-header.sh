@@ -55,7 +55,9 @@ dir=$2
 shift 2
 upstream_ref=
 if [ "$#" -gt 0 ]; then
-  [ "$#" -eq 2 ] && [ "$1" = "--complete" ] || usage
+  if [ "$#" -ne 2 ] || [ "$1" != "--complete" ]; then
+    usage
+  fi
   upstream_ref=$2
 fi
 if [ ! -d "$dir" ]; then
@@ -198,7 +200,6 @@ if [ -n "$dups" ]; then
   printf '%s\n' "$dups" | while IFS= read -r s; do
     files=$(awk -F'\t' -v s="$s" '$2 == s { print $1 }' "$subjects" | paste -sd' ')
     echo "$dir: \"$s\" is named by $files" >&2
-    problems=$((problems + 1))
   done
   problems=$((problems + $(printf '%s\n' "$dups" | wc -l)))
 fi

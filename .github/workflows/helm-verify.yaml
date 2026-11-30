@@ -17,7 +17,7 @@
 # it -- so a chart change that broke hack/render-manifests.sh shipped a green
 # PR and was caught in review by hand.
 name: helm-verify
-on:
+"on":
   pull_request:
   push:
     # giantswarm and the re-pin candidates (FORK.md, "Re-pin"): a rebased

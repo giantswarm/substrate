@@ -27,7 +27,7 @@
 # every fork/ file opening with a valid header that names its carried commits,
 # each carried commit named by one file (FORK.md, the ledger).
 name: fork-ledger
-on:
+"on":
   push:
     branches: ["sync/**"]
   pull_request:

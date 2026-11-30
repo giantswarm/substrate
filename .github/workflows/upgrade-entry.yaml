@@ -17,7 +17,7 @@
 # "Cut a release"). A workflow of its own, so an edit of the description
 # re-runs this check alone, not the suites.
 name: upgrade-entry
-on:
+"on":
   pull_request:
     branches: [giantswarm, "release-*"]
     types: [opened, synchronize, reopened, edited]
