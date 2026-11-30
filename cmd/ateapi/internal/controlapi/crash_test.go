@@ -37,9 +37,9 @@ import (
 	"github.com/agent-substrate/substrate/internal/volume"
 	"github.com/agent-substrate/substrate/pkg/proto/ateapipb"
 	"github.com/google/go-cmp/cmp"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	otellog "go.opentelemetry.io/otel/log"
-	"go.opentelemetry.io/otel/log/global"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -966,7 +966,7 @@ func otlpEvents(t *testing.T) func() []otlpEvent {
 	t.Helper()
 
 	otlpSinkOnce.Do(func() {
-		global.SetLoggerProvider(sdklog.NewLoggerProvider(
+		otel.SetLoggerProvider(sdklog.NewLoggerProvider(
 			sdklog.WithProcessor(switchProcessor{sdklog.NewSimpleProcessor(otlpSinkExporter{})})))
 	})
 
