@@ -46,6 +46,29 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 )
 
+const (
+	crashTestStorageVolumeID = "storage-vol-1"
+	crashTestAtespace        = "team-a"
+	crashTestMetricsAtespace = "demo-ns"
+	crashTestVolumeType      = "mock"
+	crashTestWorkerUID       = "uid"
+	crashTestWorkerPool      = "pool"
+	crashTestWorkerPod       = "pod"
+	crashTestNode            = "node-1"
+	crashTestActor           = "actor-1"
+	crashTestOtherActor      = "actor-2"
+	crashTestStaleActorUID   = "stale-incarnation-uid"
+	crashTestRestoreRPC      = "Restore"
+	crashTestCounterActor    = "counter-actor"
+	crashTestCounterPodUID   = "pod-uid-1"
+	crashTestCounterPool     = "pool-1"
+	crashTestCounterPod      = "pod-1"
+	crashTestSandboxClass    = "gvisor"
+	crashTestCounterActorUID = "actor-uid-1"
+	crashTestCounterTemplate = "counter-template"
+	crashTestVolumeName      = "data"
+)
+
 // seedActor stores a running actor with all worker-binding fields populated, so
 // tests can assert they are cleared when the actor crashes.
 func seedActor(t *testing.T, ctx context.Context, st store.Interface, actorRef resources.ActorRef) {
@@ -56,11 +79,11 @@ func seedActor(t *testing.T, ctx context.Context, st store.Interface, actorRef r
 		Status: &ateapi.ActorStatus{
 			State: ateapi.ActorState_ACTOR_STATE_RUNNING,
 			WorkerAssignment: &ateapi.WorkerAssignment{
-				Worker:          &ateapi.ObjectRef{Name: "uid"},
+				Worker:          &ateapi.ObjectRef{Name: crashTestWorkerUID},
 				WorkerNamespace: "ns",
-				WorkerPool:      "pool",
-				WorkerPod:       "pod",
-				WorkerPodUid:    "uid",
+				WorkerPool:      crashTestWorkerPool,
+				WorkerPod:       crashTestWorkerPod,
+				WorkerPodUid:    crashTestWorkerUID,
 				WorkerPodIps:    []string{"1.2.3.4"},
 			},
 			LastAssignedGeneration: 1,
@@ -76,11 +99,11 @@ func seedActor(t *testing.T, ctx context.Context, st store.Interface, actorRef r
 func seedWorker(t *testing.T, ctx context.Context, st store.Interface, actorRef resources.ActorRef) {
 	t.Helper()
 	worker := &ateapi.Worker{
-		Metadata:        &ateapi.ResourceMetadata{Name: "uid"},
+		Metadata:        &ateapi.ResourceMetadata{Name: crashTestWorkerUID},
 		WorkerNamespace: "ns",
-		WorkerPool:      "pool",
-		WorkerPod:       "pod",
-		WorkerPodUid:    "uid",
+		WorkerPool:      crashTestWorkerPool,
+		WorkerPod:       crashTestWorkerPod,
+		WorkerPodUid:    crashTestWorkerUID,
 		Status:          &ateapi.WorkerStatus{},
 	}
 	if _, err := st.CreateWorker(ctx, worker); err != nil {
@@ -99,7 +122,7 @@ func seedWorker(t *testing.T, ctx context.Context, st store.Interface, actorRef 
 			ActorUid: actor.GetMetadata().GetUid(),
 		}
 	}
-	seedAssignment(t, st, "uid", assignment)
+	seedAssignment(t, st, crashTestWorkerUID, assignment)
 }
 
 // assertCrashed reloads the actor and verifies it is CRASHED with its worker
@@ -123,7 +146,7 @@ func assertCrashed(t *testing.T, ctx context.Context, st store.Interface, actorR
 }
 
 func TestCrashActor(t *testing.T) {
-	actorRef := resources.ActorRef{Atespace: "team-a", Name: "actor-1"}
+	actorRef := resources.ActorRef{Atespace: crashTestAtespace, Name: crashTestActor}
 
 	tests := []struct {
 		name string
@@ -154,7 +177,7 @@ func TestCrashActor(t *testing.T) {
 					t.Fatalf("crashActor() = %v, want nil", err)
 				}
 				assertCrashed(t, ctx, st, actorRef)
-				if got := firstAssignment(t, st, "uid"); got != nil {
+				if got := firstAssignment(t, st, crashTestWorkerUID); got != nil {
 					t.Errorf("worker assignment = %v, want none", got)
 				}
 			},
@@ -163,19 +186,19 @@ func TestCrashActor(t *testing.T) {
 			name: "keeps worker assigned to another actor",
 			seed: true,
 			setup: func(t *testing.T, ctx context.Context, st store.Interface) {
-				seedWorker(t, ctx, st, resources.ActorRef{Atespace: actorRef.Atespace, Name: "actor-2"})
+				seedWorker(t, ctx, st, resources.ActorRef{Atespace: actorRef.Atespace, Name: crashTestOtherActor})
 			},
 			check: func(t *testing.T, ctx context.Context, st store.Interface, err error) {
 				if err != nil {
 					t.Fatalf("crashActor() = %v, want nil", err)
 				}
 				assertCrashed(t, ctx, st, actorRef)
-				assigned := firstAssignment(t, st, "uid")
+				assigned := firstAssignment(t, st, crashTestWorkerUID)
 				if assigned == nil {
 					t.Fatal("worker assignment = nil, want the other actor's, untouched")
 				}
-				if got := assigned.GetActor().GetName(); got != "actor-2" {
-					t.Errorf("worker assigned actor name = %q, want %q", got, "actor-2")
+				if got := assigned.GetActor().GetName(); got != crashTestOtherActor {
+					t.Errorf("worker assigned actor name = %q, want %q", got, crashTestOtherActor)
 				}
 				if got := assigned.GetActorUid(); got != "synthetic-actor-2" {
 					t.Errorf("worker assigned actor uid = %q, want %q", got, "synthetic-actor-2")
@@ -188,19 +211,19 @@ func TestCrashActor(t *testing.T) {
 			setup: func(t *testing.T, ctx context.Context, st store.Interface) {
 				// Create a worker assigned to the same actorRef, but with a stale UID
 				worker := &ateapi.Worker{
-					Metadata:        &ateapi.ResourceMetadata{Name: "uid"},
+					Metadata:        &ateapi.ResourceMetadata{Name: crashTestWorkerUID},
 					WorkerNamespace: "ns",
-					WorkerPool:      "pool",
-					WorkerPod:       "pod",
-					WorkerPodUid:    "uid",
+					WorkerPool:      crashTestWorkerPool,
+					WorkerPod:       crashTestWorkerPod,
+					WorkerPodUid:    crashTestWorkerUID,
 					Status:          &ateapi.WorkerStatus{},
 				}
 				if _, err := st.CreateWorker(ctx, worker); err != nil {
 					t.Fatalf("CreateWorker: %v", err)
 				}
-				seedAssignment(t, st, "uid", &ateapi.ActorAssignment{
+				seedAssignment(t, st, crashTestWorkerUID, &ateapi.ActorAssignment{
 					Actor:    &ateapi.ObjectRef{Atespace: actorRef.Atespace, Name: actorRef.Name},
-					ActorUid: "stale-incarnation-uid",
+					ActorUid: crashTestStaleActorUID,
 				})
 			},
 			check: func(t *testing.T, ctx context.Context, st store.Interface, err error) {
@@ -208,15 +231,15 @@ func TestCrashActor(t *testing.T) {
 					t.Fatalf("crashActor() = %v, want nil", err)
 				}
 				assertCrashed(t, ctx, st, actorRef)
-				assigned := firstAssignment(t, st, "uid")
+				assigned := firstAssignment(t, st, crashTestWorkerUID)
 				if assigned == nil {
 					t.Fatal("worker assignment = nil, want the stale incarnation's, untouched")
 				}
 				if got := assigned.GetActor().GetName(); got != actorRef.Name {
 					t.Errorf("worker assigned actor name = %q, want %q", got, actorRef.Name)
 				}
-				if got := assigned.GetActorUid(); got != "stale-incarnation-uid" {
-					t.Errorf("worker assigned actor uid = %q, want %q", got, "stale-incarnation-uid")
+				if got := assigned.GetActorUid(); got != crashTestStaleActorUID {
+					t.Errorf("worker assigned actor uid = %q, want %q", got, crashTestStaleActorUID)
 				}
 			},
 		},
@@ -261,7 +284,7 @@ func TestCrashActor_RecordsCrash(t *testing.T) {
 	ctx := context.Background()
 	st, cleanup := storetest.SetupTestStore(t)
 	defer cleanup()
-	actorRef := resources.ActorRef{Atespace: "team-a", Name: "actor-1"}
+	actorRef := resources.ActorRef{Atespace: crashTestAtespace, Name: crashTestActor}
 	seedActor(t, ctx, st, actorRef)
 
 	before := time.Now().Truncate(time.Microsecond)
@@ -312,7 +335,7 @@ func TestAteletCrashMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ateletCrashMessage("Restore", tt.err); got != tt.want {
+			if got := ateletCrashMessage(crashTestRestoreRPC, tt.err); got != tt.want {
 				t.Errorf("ateletCrashMessage() = %q, want %q", got, tt.want)
 			}
 		})
@@ -339,7 +362,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "Unavailable leaves the actor as it was",
 			ctx:       context.Background(),
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       status.Error(codes.Unavailable, "connection refused"),
 			wantCode:  codes.Unavailable,
 			wantState: ateapi.ActorState_ACTOR_STATE_RUNNING,
@@ -347,7 +370,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "Canceled leaves the actor as it was",
 			ctx:       context.Background(),
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       status.Error(codes.Canceled, "grpc: the client connection is closing"),
 			wantCode:  codes.Internal,
 			wantState: ateapi.ActorState_ACTOR_STATE_RUNNING,
@@ -355,7 +378,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "DeadlineExceeded leaves the actor as it was",
 			ctx:       context.Background(),
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       status.Error(codes.DeadlineExceeded, "context deadline exceeded"),
 			wantCode:  codes.Internal,
 			wantState: ateapi.ActorState_ACTOR_STATE_RUNNING,
@@ -363,7 +386,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "wrapped Unavailable leaves the actor as it was",
 			ctx:       context.Background(),
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       fmt.Errorf("while restoring actor: %w", status.Error(codes.Unavailable, "connection refused")),
 			wantCode:  codes.Unavailable,
 			wantState: ateapi.ActorState_ACTOR_STATE_RUNNING,
@@ -371,7 +394,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "cancelled caller gets Canceled and leaves the actor as it was",
 			ctx:       ended,
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       fmt.Errorf("while restoring actor: %w", status.Error(codes.Canceled, "connection closing")),
 			wantCode:  codes.Canceled,
 			wantState: ateapi.ActorState_ACTOR_STATE_RUNNING,
@@ -379,7 +402,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "expired caller deadline gets DeadlineExceeded and leaves the actor as it was",
 			ctx:       expired,
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       fmt.Errorf("while restoring actor: %w", status.Error(codes.DeadlineExceeded, "restore reply timed out")),
 			wantCode:  codes.DeadlineExceeded,
 			wantState: ateapi.ActorState_ACTOR_STATE_RUNNING,
@@ -387,7 +410,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "ended workflow context leaves the actor as it was",
 			ctx:       ended,
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       status.Error(codes.Internal, "context canceled"),
 			wantCode:  codes.Canceled,
 			wantState: ateapi.ActorState_ACTOR_STATE_RUNNING,
@@ -395,7 +418,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "Internal crashes the actor",
 			ctx:       context.Background(),
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       status.Error(codes.Internal, "while reading local snapshot manifest"),
 			wantCode:  codes.Internal,
 			wantState: ateapi.ActorState_ACTOR_STATE_CRASHED,
@@ -403,7 +426,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "FailedPrecondition crashes the actor",
 			ctx:       context.Background(),
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       status.Error(codes.FailedPrecondition, "invalid checkpoint result"),
 			wantCode:  codes.Internal,
 			wantState: ateapi.ActorState_ACTOR_STATE_CRASHED,
@@ -411,7 +434,7 @@ func TestHandleAteletError(t *testing.T) {
 		{
 			name:      "plain error crashes the actor",
 			ctx:       context.Background(),
-			rpc:       "Restore",
+			rpc:       crashTestRestoreRPC,
 			err:       errors.New("while getting atelet conn"),
 			wantCode:  codes.Internal,
 			wantState: ateapi.ActorState_ACTOR_STATE_CRASHED,
@@ -431,7 +454,7 @@ func TestHandleAteletError(t *testing.T) {
 			ctx := context.Background()
 			st, cleanup := storetest.SetupTestStore(t)
 			defer cleanup()
-			actorRef := resources.ActorRef{Atespace: "team-a", Name: "actor-1"}
+			actorRef := resources.ActorRef{Atespace: crashTestAtespace, Name: crashTestActor}
 			seedActor(t, ctx, st, actorRef)
 			seedWorker(t, ctx, st, actorRef)
 
@@ -524,13 +547,13 @@ func TestCrashActor_Metrics(t *testing.T) {
 	st, cleanup := storetest.SetupTestStore(t)
 	defer cleanup()
 
-	actorRef := resources.ActorRef{Atespace: "demo-ns", Name: "counter-actor"}
+	actorRef := resources.ActorRef{Atespace: crashTestMetricsAtespace, Name: crashTestCounterActor}
 	worker := &ateapi.Worker{
-		Metadata:        &ateapi.ResourceMetadata{Name: "pod-uid-1"},
-		WorkerNamespace: "demo-ns",
-		WorkerPool:      "pool-1",
-		WorkerPod:       "pod-1",
-		WorkerPodUid:    "pod-uid-1",
+		Metadata:        &ateapi.ResourceMetadata{Name: crashTestCounterPodUID},
+		WorkerNamespace: crashTestMetricsAtespace,
+		WorkerPool:      crashTestCounterPool,
+		WorkerPod:       crashTestCounterPod,
+		WorkerPodUid:    crashTestCounterPodUID,
 		Status:          &ateapi.WorkerStatus{},
 	}
 	if _, err := st.CreateWorker(ctx, worker); err != nil {
@@ -539,20 +562,20 @@ func TestCrashActor_Metrics(t *testing.T) {
 
 	actor := &ateapi.Actor{
 		Metadata: &ateapi.ResourceMetadata{
-			Atespace: "demo-ns",
-			Name:     "counter-actor",
-			Uid:      "actor-uid-1",
+			Atespace: crashTestMetricsAtespace,
+			Name:     crashTestCounterActor,
+			Uid:      crashTestCounterActorUID,
 		},
-		ActorTemplate: &ateapi.ObjectRef{Atespace: "demo-ns", Name: "counter-template"},
+		ActorTemplate: &ateapi.ObjectRef{Atespace: crashTestMetricsAtespace, Name: crashTestCounterTemplate},
 		Status: &ateapi.ActorStatus{
 			State: ateapi.ActorState_ACTOR_STATE_RUNNING,
 			WorkerAssignment: &ateapi.WorkerAssignment{
-				Worker:          &ateapi.ObjectRef{Name: "pod-uid-1"},
-				WorkerNamespace: "demo-ns",
-				WorkerPool:      "pool-1",
-				WorkerPod:       "pod-1",
-				WorkerPodUid:    "pod-uid-1",
-				SandboxRuntime:  &ateapi.ActorSandboxRuntime{SandboxClass: "gvisor"},
+				Worker:          &ateapi.ObjectRef{Name: crashTestCounterPodUID},
+				WorkerNamespace: crashTestMetricsAtespace,
+				WorkerPool:      crashTestCounterPool,
+				WorkerPod:       crashTestCounterPod,
+				WorkerPodUid:    crashTestCounterPodUID,
+				SandboxRuntime:  &ateapi.ActorSandboxRuntime{SandboxClass: crashTestSandboxClass},
 			},
 		},
 	}
@@ -562,7 +585,7 @@ func TestCrashActor_Metrics(t *testing.T) {
 		t.Fatalf("crashActor: %v", err)
 	}
 
-	assertCrashMetricDatapoint(t, reader, ateattr.OperationResume, "demo-ns", "counter-template", "pool-1", "gvisor", 1)
+	assertCrashMetricDatapoint(t, reader, ateattr.OperationResume, crashTestMetricsAtespace, crashTestCounterTemplate, crashTestCounterPool, crashTestSandboxClass, 1)
 }
 
 func assertCrashMetricDatapoint(t *testing.T, reader *sdkmetric.ManualReader, wantOpName, wantTmplNS, wantTmplName, wantWorkerPool, wantSandboxClass string, wantValue int64) {
@@ -648,7 +671,7 @@ func (f failingCrashStore) UpdateActorAndRelease(context.Context, resources.Acto
 // actor as it was so the caller retries and the retry crashes it.
 func TestCrashActorAndFail(t *testing.T) {
 	ctx := context.Background()
-	actorRef := resources.ActorRef{Atespace: "team-a", Name: "actor-1"}
+	actorRef := resources.ActorRef{Atespace: crashTestAtespace, Name: crashTestActor}
 
 	t.Run("committed crash is FailedPrecondition", func(t *testing.T) {
 		st, cleanup := storetest.SetupTestStore(t)
@@ -858,10 +881,10 @@ func TestCrashActor_RecordAndCounterAgree(t *testing.T) {
 	st, cleanup := storetest.SetupTestStore(t)
 	defer cleanup()
 
-	actorRef := resources.ActorRef{Atespace: "demo-ns", Name: "counter-actor"}
+	actorRef := resources.ActorRef{Atespace: crashTestMetricsAtespace, Name: crashTestCounterActor}
 	storetest.MustCreateActor(t, ctx, st, &ateapi.Actor{
 		Metadata:      &ateapi.ResourceMetadata{Atespace: actorRef.Atespace, Name: actorRef.Name},
-		ActorTemplate: &ateapi.ObjectRef{Atespace: "demo-ns", Name: "counter-template"},
+		ActorTemplate: &ateapi.ObjectRef{Atespace: crashTestMetricsAtespace, Name: crashTestCounterTemplate},
 		Status:        &ateapi.ActorStatus{State: ateapi.ActorState_ACTOR_STATE_RUNNING},
 	})
 
@@ -887,8 +910,8 @@ func TestCrashActor_RecordAndCounterAgree(t *testing.T) {
 		string(ateattr.AtespaceKey):           actorRef.Atespace,
 		string(ateattr.ActorNameKey):          actorRef.Name,
 		string(ateattr.ActorUIDKey):           stored.GetMetadata().GetUid(),
-		string(ateattr.TemplateAtespaceKey):   "demo-ns",
-		string(ateattr.TemplateNameKey):       "counter-template",
+		string(ateattr.TemplateAtespaceKey):   crashTestMetricsAtespace,
+		string(ateattr.TemplateNameKey):       crashTestCounterTemplate,
 		string(ateattr.ActorOperationNameKey): ateattr.OperationResume,
 		string(ateattr.ActorStateKey):         ateattr.ActorStateCrashed,
 	}
