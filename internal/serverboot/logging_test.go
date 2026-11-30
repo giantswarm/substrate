@@ -33,17 +33,25 @@ import (
 	"github.com/agent-substrate/substrate/pkg/proto/ateapipb"
 )
 
+const (
+	loggingTestMixedExporters = "otlp,prometheus"
+	loggingTestNoRelay        = "not relay capable"
+	loggingTestService        = "test"
+	loggingTestRelay          = "relay"
+	loggingTestDirect         = "direct"
+)
+
 // TestResolveLogsExporter pins the logs names on top of the shared rules: otlp
 // and console, a default of none, and no other signal's names.
 func TestResolveLogsExporter(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	for value, want := range map[string]string{
-		"":                "none",
-		"otlp":            "otlp",
-		"otlp,console":    "console,otlp",
-		"console":         "console",
-		"prometheus":      "none",
-		"otlp,prometheus": "otlp",
+		"":                        exporterNone,
+		ExporterOTLP:              ExporterOTLP,
+		"otlp,console":            "console,otlp",
+		ExporterConsole:           ExporterConsole,
+		exporterPrometheus:        exporterNone,
+		loggingTestMixedExporters: ExporterOTLP,
 	} {
 		t.Setenv(logsExporterEnv, value)
 		got := ResolveLogsExporter(ctx)
@@ -63,8 +71,8 @@ func TestInitLoggingDisabled(t *testing.T) {
 	// InitLogging left the global alone.
 	before := otel.GetLoggerProvider()
 
-	lp, err := InitLogging(context.Background(), LoggingOptions{
-		ServiceName: "test",
+	lp, err := InitLogging(t.Context(), LoggingOptions{
+		ServiceName: loggingTestService,
 		Exporter:    Exporters{},
 	})
 	if err != nil {
@@ -88,9 +96,9 @@ func TestLoggerProviderRelayAttribute(t *testing.T) {
 		conn         *grpc.ClientConn
 		want         string // "" means absent
 	}{
-		{name: "relay", relayCapable: true, conn: lazyConn(t), want: "relay"},
-		{name: "direct", relayCapable: true, want: "direct"},
-		{name: "not relay capable", want: ""},
+		{name: loggingTestRelay, relayCapable: true, conn: lazyConn(t), want: loggingTestRelay},
+		{name: loggingTestDirect, relayCapable: true, want: loggingTestDirect},
+		{name: loggingTestNoRelay, want: ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, ok := emittedResource(t, tc.relayCapable, tc.conn)[string(ateattr.OTLPRelayKey)]
@@ -106,7 +114,7 @@ func TestLoggerProviderRelayAttribute(t *testing.T) {
 func emittedResource(t *testing.T, relayCapable bool, conn *grpc.ClientConn) map[string]string {
 	t.Helper()
 	proc := withCaptureProcessor(t)
-	lp, err := newLoggerProvider(context.Background(), LoggingOptions{
+	lp, err := newLoggerProvider(t.Context(), LoggingOptions{
 		ServiceName:  "ateom-gvisor",
 		Exporter:     Exporters{ExporterOTLP: true},
 		ExporterConn: conn,
@@ -117,11 +125,11 @@ func emittedResource(t *testing.T, relayCapable bool, conn *grpc.ClientConn) map
 	}
 	t.Cleanup(func() {
 		// A cancelled context skips the OTLP flush; no collector listens here.
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 		_ = lp.Shutdown(ctx)
 	})
-	lp.Logger("test").Emit(context.Background(), otellog.Record{})
+	lp.Logger(loggingTestService).Emit(t.Context(), otellog.Record{})
 	if proc.res == nil {
 		t.Fatal("no record reached the processor")
 	}
@@ -151,7 +159,7 @@ func TestInitLoggingRequiresOptions(t *testing.T) {
 		},
 		{
 			name: "no exporter",
-			opts: LoggingOptions{ServiceName: "test"},
+			opts: LoggingOptions{ServiceName: loggingTestService},
 		},
 	}
 
@@ -159,7 +167,7 @@ func TestInitLoggingRequiresOptions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if _, err := InitLogging(context.Background(), tt.opts); err == nil {
+			if _, err := InitLogging(t.Context(), tt.opts); err == nil {
 				t.Errorf("InitLogging(%+v) error = nil, want an error", tt.opts)
 			}
 		})
@@ -178,13 +186,13 @@ func TestInitLoggingSetsConsole(t *testing.T) {
 		{Exporters{ExporterConsole: true}, 1},
 		{Exporters{}, 0},
 	} {
-		if _, err := InitLogging(context.Background(), LoggingOptions{ServiceName: "test", Exporter: tc.exporter}); err != nil {
+		if _, err := InitLogging(t.Context(), LoggingOptions{ServiceName: loggingTestService, Exporter: tc.exporter}); err != nil {
 			t.Fatalf("InitLogging(%v) error = %v", tc.exporter, err)
 		}
 		stdout := &countHandler{}
 		lp := sdklog.NewLoggerProvider(sdklog.WithProcessor(&captureProcessor{}))
-		actorevent.NewEmitterTo(lp, stdout).Log(context.Background(), actorevent.StateChanged, nil)
-		_ = lp.Shutdown(context.Background())
+		actorevent.NewEmitterTo(lp, stdout).Log(t.Context(), actorevent.StateChanged, nil)
+		_ = lp.Shutdown(t.Context())
 		if stdout.n != tc.wantStdout {
 			t.Errorf("after InitLogging(%v), an emitted event wrote %d stdout records, want %d", tc.exporter, stdout.n, tc.wantStdout)
 		}
@@ -197,8 +205,8 @@ func TestInitLoggingSetsConsole(t *testing.T) {
 func TestInitLoggingOTLPAndConsole(t *testing.T) {
 	t.Cleanup(func() { actorevent.SetConsole(false) })
 	proc := withCaptureProcessor(t)
-	lp, err := InitLogging(context.Background(), LoggingOptions{
-		ServiceName:  "test",
+	lp, err := InitLogging(t.Context(), LoggingOptions{
+		ServiceName:  loggingTestService,
 		Exporter:     Exporters{ExporterOTLP: true, ExporterConsole: true},
 		ExporterConn: lazyConn(t),
 		RelayCapable: true,
@@ -214,12 +222,12 @@ func TestInitLoggingOTLPAndConsole(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		// A cancelled context skips the OTLP flush; no collector listens here.
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 		_ = lp.Shutdown(ctx)
 	})
 	stdout := &countHandler{}
-	actorevent.NewEmitterTo(lp, stdout).Log(context.Background(), actorevent.StateChanged, nil)
+	actorevent.NewEmitterTo(lp, stdout).Log(t.Context(), actorevent.StateChanged, nil)
 	if stdout.n != 1 {
 		t.Errorf("with otlp,console an emitted event wrote %d stdout records, want 1", stdout.n)
 	}
@@ -227,10 +235,10 @@ func TestInitLoggingOTLPAndConsole(t *testing.T) {
 		t.Fatal("no record reached the provider")
 	}
 	attrs := resourceAttrs(proc.res)
-	if got := attrs[string(ateattr.OTLPRelayKey)]; got != "relay" {
+	if got := attrs[string(ateattr.OTLPRelayKey)]; got != loggingTestRelay {
 		t.Errorf("%s = %q, want relay: the caller's relay options did not reach the provider", ateattr.OTLPRelayKey, got)
 	}
-	if got := attrs["service.name"]; got != "test" {
+	if got := attrs["service.name"]; got != loggingTestService {
 		t.Errorf("service.name = %q, want test", got)
 	}
 }
@@ -257,7 +265,7 @@ func (h *countHandler) WithGroup(string) slog.Handler             { return h }
 // provider: it only keeps the stdout record, which no provider means anyway.
 func TestInitLoggingConsoleAlone(t *testing.T) {
 	t.Cleanup(func() { actorevent.SetConsole(false) })
-	lp, err := InitLogging(context.Background(), LoggingOptions{ServiceName: "test", Exporter: Exporters{ExporterConsole: true}})
+	lp, err := InitLogging(t.Context(), LoggingOptions{ServiceName: loggingTestService, Exporter: Exporters{ExporterConsole: true}})
 	if err != nil {
 		t.Fatalf("InitLogging() error = %v", err)
 	}
@@ -283,7 +291,7 @@ func TestInitLoggerInstallsRedactingHandler(t *testing.T) {
 		t.Fatalf("default handler is %T, want *contextlogging.ContextHandler", h)
 	}
 
-	const token = "eyJhbGciOiJSUzI1NiJ9.secret-token"
+	const token = "value that must be redacted"
 	slog.Info("Handle RPC", slog.Any("resp", &ateapipb.MintActorJwtResponse{ActorJwt: token}))
 	got := buf.String()
 	if strings.Contains(got, token) {
