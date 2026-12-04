@@ -245,8 +245,9 @@ merged falls away by itself (`git rebase` drops already-applied patches). It is 
    names the new pin. Never move Substrate ahead of the agentgateway release it needs, and never kagent ahead of
    Substrate: a kagent past #2802 on a 0.0.27 Substrate is green in CI and fails every turn on a cluster.
 2. Run **Actions → sync-upstream → Run workflow** with `pin` = the upstream tag (for example `v1.0.1`, resolved as
-   `upstream/v1.0.1`, the mirror's name for it); `line` names a maintenance line (`release-1.3`) instead of
-   `giantswarm`. The workflow mirrors `main` and the tags, rebases the carried
+   `upstream/v1.0.1`, the mirror's name for it, or a commit an upstream ref contains; `.github/scripts/fork-pin-ref.sh`
+   refuses every other name, the line's own `v*` releases included); `line` names a maintenance line (`release-1.3`)
+   instead of `giantswarm`. The workflow mirrors `main` and the tags, rebases the carried
    patches onto the tag, runs `go build ./... && go test ./...`, pushes the candidate to `sync/<date>-<tag>` and
    opens a pull request against the line that lists the replayed patches and records the line head it was
    replayed from; it closes the pull requests of the candidates it supersedes and deletes their branches, every
