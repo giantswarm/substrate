@@ -64,6 +64,7 @@ jobs:
           .github/scripts/ledger-header-test.sh
           .github/scripts/fork-closing-keywords-test.sh
           .github/scripts/fork-pin-test.sh
+          .github/scripts/fork-pin-ref-test.sh
       # A closing keyword in a description or a landed commit closes the issue
       # it names, an upstream one included.
       - name: No issue closed by keyword

@@ -55,7 +55,7 @@ name: sync-upstream
   workflow_dispatch:
     inputs:
       pin:
-        description: "Upstream release tag (or commit) to re-pin the line onto, e.g. v1.0.1, resolved as upstream/v1.0.1: pushes a candidate and opens its pull request. Empty: mirror main and the tags, probe the rebase onto the ref fork/upstream-ref names."
+        description: "Upstream release tag (or a commit of upstream) to re-pin the line onto, e.g. v1.0.1, resolved as upstream/v1.0.1, never as the line's own v1.0.1: pushes a candidate and opens its pull request. Empty: mirror main and the tags, probe the rebase onto the ref fork/upstream-ref names."
         required: false
       land:
         description: "A candidate branch (sync/<date>-<pin>) to land on the line once its required checks passed"
@@ -220,10 +220,10 @@ jobs:
             exit 1
           fi
           new="${INPUT_PIN:-${current}}"
-          new_ref="refs/tags/upstream/${new}"
-          git rev-parse --verify --quiet "${new_ref}^{commit}" >/dev/null || new_ref="${new}"
-          if ! git rev-parse --verify --quiet "${new_ref}^{commit}" >/dev/null; then
-            echo "::error::pin '${new}' is not a known upstream tag or commit"
+          # Only upstream history counts: the tag under upstream/ or a commit
+          # an upstream ref contains, never a bare name of the fork's.
+          if ! new_ref=$(.github/scripts/fork-pin-ref.sh "${new}"); then
+            echo "::error::pin '${new}' is neither a tag of ${UPSTREAM_REPO} (refs/tags/upstream/${new}) nor a commit its refs contain (FORK.md, \"Pin\")"
             exit 1
           fi
           {

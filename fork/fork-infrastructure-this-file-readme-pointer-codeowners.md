@@ -41,6 +41,7 @@ commits:
   - 'ci: skip the alignment-managed files in the boilerplate check'
   - 'ci(fork): the sync cancels the runs the mirror starts and opens hand-over PRs in this repository'
   - 'ci(fork): mirror upstream''s tags under upstream/ and probe the ref fork/upstream-ref names'
+  - 'ci(fork): resolve a re-pin''s pin only to upstream tags or upstream commits'
   - 'ci(fork): the sync workflow pushes as the HeraldBot GitHub App'
   - 'Bootstrap the Giant Swarm line: CI on the giantswarm branch, publishing to ghcr.io/giantswarm/substrate, upstream sync, ledger'
   - 'test: throwaway private link, reverted in the next commit'
