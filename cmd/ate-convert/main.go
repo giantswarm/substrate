@@ -43,7 +43,7 @@ const usage = `usage: ate-convert [flags]            convert the database and th
        ate-convert db [flags]         convert the database
        ate-convert snapshots [flags]  convert the snapshots
        ate-convert crds prepare|restore [flags]
-Flags --dry-run and --verify apply to the first three.
+Flag --dry-run applies to every command; --verify applies to database and snapshots only.
 Substrate must be quiesced first: ate-api, ate-controller, the atelets and
 egress at zero replicas, and every actor SUSPENDED, CRASHED or PAUSED.
 The PostgreSQL connection strings are read from ATE_CONVERT_SOURCE_DSN and
@@ -52,6 +52,8 @@ environment ate-api's objectstore plugin reads (ATE_STORAGE_BACKEND, AWS_*).
 `
 
 var errUsage = errors.New("bad arguments; see --help")
+
+const commandCRDs = "crds"
 
 type config struct {
 	dryRun, verify bool
@@ -78,50 +80,56 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, out io.Writer) error {
-	cmd := "all"
+	command := "all"
 	if len(args) > 0 && args[0] != "" && args[0][0] != '-' {
-		cmd, args = args[0], args[1:]
+		command, args = args[0], args[1:]
 	}
 	phase := ""
-	if cmd == "crds" {
+	if command == commandCRDs {
 		if len(args) == 0 || (args[0] != "prepare" && args[0] != "restore") {
 			return errUsage
 		}
 		phase, args = args[0], args[1:]
 	}
-	var c config
-	fs := flag.NewFlagSet("ate-convert", flag.ContinueOnError)
-	fs.Usage = func() { fmt.Fprint(fs.Output(), usage); fs.PrintDefaults() }
-	fs.BoolVar(&c.dryRun, "dry-run", false, "read and convert everything, write nothing, and print what would change and every refusal")
-	fs.BoolVar(&c.verify, "verify", false, "compare the converted database and snapshots with the 1.x ones")
-	fs.StringVar(&c.sourceSchema, "source-schema", "public", "schema of the 1.x tables, never written")
-	fs.StringVar(&c.targetSchema, "target-schema", "substrate", "schema of the 2.x tables; the 2.x installer's PostgreSQL setup creates it")
-	fs.StringVar(&c.targetRole, "target-role", "substrate_owner", "role the target connection assumes, the owner of the target schema; empty assumes none")
-	fs.StringVar(&c.workerBinary, "worker-binary", "", "ateworker-gvisor built with the ateconvert tag")
-	fs.StringVar(&c.runsc, "runsc", "", "runsc of the 2.x default SandboxConfig version")
-	fs.StringVar(&c.runscFlags, "runsc-flags", "", "the worker's kodata/internal_flags.json")
-	fs.StringVar(&c.workDir, "work-dir", "", "scratch directory, with room for the largest snapshot twice")
-	fs.StringVar(&c.assetURL, "sandbox-asset-url", "", "URL of the gVisor asset of the 2.x default SandboxConfig version, recorded in converted manifests")
-	fs.StringVar(&c.assetSHA256, "sandbox-asset-sha256", "", "sha256 of that asset")
-	fs.Int64Var(&c.uploadMemory, "upload-memory", 1<<30, "bytes of memory uploads may use")
-	fs.StringVar(&c.kubeconfig, "kubeconfig", "", "kubeconfig; empty uses the in-cluster or default one")
-	fs.StringVar(&c.kubeContext, "context", "", "kubeconfig context")
-	fs.StringVar(&c.stateDir, "state-dir", "", "crds: directory the exported objects are kept in, between prepare and restore")
-	fs.StringVar(&c.workerImage, "worker-image", "", "crds: the 2.x ateworker-gvisor image every WorkerPool gets")
-	fs.StringVar(&c.sandboxVersion, "sandbox-version", "v1alpha1", "crds: version name a SandboxConfig's 1.x assets become")
-	if err := fs.Parse(args); errors.Is(err, flag.ErrHelp) {
+	var configuration config
+	flags := flag.NewFlagSet("ate-convert", flag.ContinueOnError)
+	flags.Usage = func() { fmt.Fprint(flags.Output(), usage); flags.PrintDefaults() }
+	flags.BoolVar(&configuration.dryRun, "dry-run", false, "read and convert everything, write nothing, and print what would change and every refusal")
+	flags.BoolVar(&configuration.verify, "verify", false, "compare the converted database and snapshots with the 1.x ones")
+	flags.StringVar(&configuration.sourceSchema, "source-schema", "public", "schema of the 1.x tables, never written")
+	flags.StringVar(&configuration.targetSchema, "target-schema", "substrate", "schema of the 2.x tables; the 2.x installer's PostgreSQL setup creates it")
+	flags.StringVar(&configuration.targetRole, "target-role", "substrate_owner", "role the target connection assumes, the owner of the target schema; empty assumes none")
+	flags.StringVar(&configuration.workerBinary, "worker-binary", "", "ateworker-gvisor built with the ateconvert tag")
+	flags.StringVar(&configuration.runsc, "runsc", "", "runsc of the 2.x default SandboxConfig version")
+	flags.StringVar(&configuration.runscFlags, "runsc-flags", "", "the worker's kodata/internal_flags.json")
+	flags.StringVar(&configuration.workDir, "work-dir", "", "scratch directory, with room for the largest snapshot twice")
+	flags.StringVar(&configuration.assetURL, "sandbox-asset-url", "", "URL of the gVisor asset of the 2.x default SandboxConfig version, recorded in converted manifests")
+	flags.StringVar(&configuration.assetSHA256, "sandbox-asset-sha256", "", "sha256 of that asset")
+	flags.Int64Var(&configuration.uploadMemory, "upload-memory", 1<<30, "bytes of memory uploads may use")
+	flags.StringVar(&configuration.kubeconfig, "kubeconfig", "", "kubeconfig; empty uses the in-cluster or default one")
+	flags.StringVar(&configuration.kubeContext, "context", "", "kubeconfig context")
+	flags.StringVar(&configuration.stateDir, "state-dir", "", "crds: directory the exported objects are kept in, between prepare and restore")
+	flags.StringVar(&configuration.workerImage, "worker-image", "", "crds: the 2.x ateworker-gvisor image every WorkerPool gets")
+	flags.StringVar(&configuration.sandboxVersion, "sandbox-version", "v1alpha1", "crds: version name a SandboxConfig's 1.x assets become")
+	if err := flags.Parse(args); errors.Is(err, flag.ErrHelp) {
 		return nil
 	} else if err != nil {
 		return err
 	}
-	if c.dryRun && c.verify {
+	if flags.NArg() != 0 {
+		return errUsage
+	}
+	if configuration.dryRun && configuration.verify {
 		return errors.New("--dry-run and --verify exclude each other")
 	}
-	switch cmd {
+	if command == commandCRDs && configuration.verify {
+		return errors.New("--verify is not supported for crds; use --dry-run to inspect changes")
+	}
+	switch command {
 	case "all", "db", "snapshots":
-		return convert(ctx, &c, cmd, out)
-	case "crds":
-		return convertCRDs(ctx, &c, phase, out)
+		return convert(ctx, &configuration, command, out)
+	case commandCRDs:
+		return convertCRDs(ctx, &configuration, phase, out)
 	default:
 		return errUsage
 	}

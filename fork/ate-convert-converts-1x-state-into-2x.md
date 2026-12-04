@@ -8,6 +8,7 @@ commits:
   - 'feat(ate-convert): convert the 1.x PostgreSQL rows into the 2.x schema'
   - 'feat(ateworker-gvisor): convert durable-dir tars into an fs bundle'
   - 'feat(ate-convert): convert snapshots and the ate.dev CRDs'
+  - 'fix(ate-convert): reject unsafe verification arguments'
 upstream:
   outcome: fork-only
   refs: [agent-substrate/substrate#3433]
@@ -29,8 +30,9 @@ design: the fork's durable tars are restored into a scratch gVisor sandbox with 
 mount paths and checkpointed with 2.x's `runsc fscheckpoint` (a hidden `fsconvert` subcommand of `ateworker-gvisor`,
 built only with `-tags ateconvert`), trial-restored and compared with the tars, then `fs/*.zstd` and a 2.x
 `manifest.json` are written beside the kept fork objects and `manifest.fork.json`. `crds prepare|restore` moves
-WorkerPool, SandboxConfig and CSIDriverConfig to v1 storage. `--dry-run`, `--verify` (counts, per-actor hashes, trial
-restores) and reruns converge. The 1.x protos are a frozen regenerated copy under `cmd/ateapi/forkconvert/internal/forkpb`
+WorkerPool, SandboxConfig and CSIDriverConfig to v1 storage. `--dry-run` inspects every command; `--verify` compares
+the database and snapshots (counts, per-actor hashes, trial restores) and is rejected for CRDs. Unexpected positional
+arguments are rejected before client loading. The 1.x protos are a frozen regenerated copy under `cmd/ateapi/forkconvert/internal/forkpb`
 (proto package `forkateapi`).
 
 ## Reason
