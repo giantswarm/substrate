@@ -15,9 +15,12 @@
 # limitations under the License.
 
 # Fork (giantswarm/substrate): every install of the line runs the agentgateway
-# build the chart pins. The e2e installs from manifests/ate-install, so a
-# kustomize image left on another build tests a data plane the line does not
-# ship.
+# build the chart pins, and that build is a release of the agentgateway line
+# (FORK.md, "agentgateway it runs"): the egress policy carries
+# CredentialHeader.path_prefix and EgressRule.tcp, which upstream's builds do
+# not read, so on them a path-scoped credential applies to every path. The e2e
+# installs from manifests/ate-install, so a kustomize image left on another
+# build tests a data plane the line does not ship.
 
 set -o errexit -o nounset -o pipefail
 
@@ -34,7 +37,13 @@ if [[ -z "${pinned}" ]]; then
   exit 1
 fi
 
+LINE_IMAGE="gsoci.azurecr.io/giantswarm/agentgateway-upstream/agentgateway"
+
 failed=0
+if [[ "${pinned%%:*}" != "${LINE_IMAGE}" ]]; then
+  echo "${VALUES} pins ${pinned}, not a release of the agentgateway line (${LINE_IMAGE}), which reads the egress policy's path_prefix and tcp fields." >&2
+  failed=1
+fi
 circleci="$(sed -n '/^  agentgateway-image:$/,/default:/s/^ *default: //p' "${CIRCLECI}")"
 if [[ "${circleci}" != "${pinned}" ]]; then
   echo "${CIRCLECI} agentgateway-image is ${circleci:-unset}, the chart pins ${pinned}." >&2
