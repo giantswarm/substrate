@@ -202,6 +202,9 @@ type fetchResponse struct {
 	Error        string `json:"error"`
 	Body         string `json:"body"`
 	TLSHandshake string `json:"tls_handshake"`
+	// LeafAuthorityKeyID is the hex key ID of the CA key that signed the
+	// served leaf; empty for a cleartext fetch.
+	LeafAuthorityKeyID string `json:"leafAuthorityKeyId"`
 }
 
 // reachWindow bounds the retries of a fetch that must return 200.

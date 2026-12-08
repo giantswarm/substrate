@@ -25,6 +25,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -390,6 +391,9 @@ func parseFetchHeaders(params []string) (http.Header, error) {
 // in "error" rather than the HTTP status: a TLS verification failure is a
 // result for the suite to assert on, not a broken probe.
 // "tls_handshake" reports "complete", "closed", or "failed" when TLS was tried.
+// A successful HTTPS fetch also reports "leafAuthorityKeyId", the hex key ID of
+// the CA key that signed the served leaf, which tells a suite which CA the
+// gateway mints from.
 //
 // Redirects are not followed — a cross-scheme redirect would silently hop
 // between the gateway's cleartext and TLS legs, flipping the very behavior
@@ -520,6 +524,9 @@ func fetch(w http.ResponseWriter, r *http.Request) {
 		resp["error"] = "reading response body: " + err.Error()
 	}
 	resp["body"] = string(body)
+	if res.TLS != nil && len(res.TLS.PeerCertificates) > 0 {
+		resp["leafAuthorityKeyId"] = hex.EncodeToString(res.TLS.PeerCertificates[0].AuthorityKeyId)
+	}
 	writeJSON(w, resp)
 }
 
