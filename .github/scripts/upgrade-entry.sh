@@ -19,7 +19,7 @@
 # the same pull request, or says in its description why it needs none. The
 # release tooling (cliff.toml) skips docs, test and style commits, so an entry
 # that lands alone never cuts a tag: the releasable change that cuts it has to
-# carry the entry (docs/dev/release-notes.md, "Cut a release").
+# carry the entry (docs/dev/releasing.md, "Cut a release").
 #
 #   upgrade-entry.sh <pull-request.json>
 #
