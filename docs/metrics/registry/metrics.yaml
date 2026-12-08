@@ -714,6 +714,14 @@ groups:
           of the highest value in each. The unit is that of the instrument
           ate.actor.stats.cpu.time, thus one query serves both signals.
         examples: [1.5]
+      - id: ate.stats.dns.queries
+        stability: development
+        type: int
+        brief: The DNS queries the sandbox sent since the activation began.
+        note: >
+          Logs only. Restarts at zero with each ate.actor.epoch. The log field
+          of the instrument ate.actor.stats.dns.queries.
+        examples: [120]
 
   - id: registry.ate.deviation
     type: attribute_group
@@ -1289,6 +1297,31 @@ groups:
       - ref: ate.workerpool.name
         requirement_level:
           conditionally_required: The pool of the worker is known.
+
+  - id: metric.ate.actor.stats.dns.queries
+    type: metric
+    metric_name: ate.actor.stats.dns.queries
+    instrument: counter
+    unit: "{query}"
+    stability: development
+    brief: The DNS queries that the actors in operation send to their sandbox's resolver.
+    note: >
+      Each sandbox's DNS relay counts every query it receives, allowed by the
+      egress policy or not, answered or not: a UDP datagram, or one message of
+      a TCP stream. A name the policy allows can still carry data out, so this
+      counter is the measure of an actor's DNS volume. atelet adds the increase
+      of each activation to this counter, like the CPU counter; a new
+      activation counts from zero. The actor is not a label; the usage log
+      record of each actor carries its own count. A high rate for one
+      template, set against its actor count, means that its actors look up
+      many names: a crawl, or data sent out in the names it looks up.
+    annotations:
+      substrate:
+        emitted_by: [atelet]
+        golden_signals: [traffic]
+        code_anchor: cmd/atelet/statspoller.go
+        cuj: Which template's actors send unusually many DNS queries?
+    attributes: *actor_stats_attributes
 
   - id: metric.ate.actor.stats.memory.usage
     type: metric

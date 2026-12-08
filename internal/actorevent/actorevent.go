@@ -127,6 +127,7 @@ var (
 			string(ateattr.StatsMemoryPeakKey),
 			string(ateattr.StatsMemoryWorkingSetKey),
 			string(ateattr.StatsCPUTimeKey),
+			string(ateattr.StatsDNSQueriesKey),
 		},
 	}
 )

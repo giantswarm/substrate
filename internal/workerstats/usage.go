@@ -87,6 +87,7 @@ func UsageAttrs(pool Pool, kind string, s *ateworkerpb.WorkloadStatsSample) []sl
 		slog.Uint64(string(ateattr.StatsMemoryUsageKey), s.GetMemoryCurrentBytes()),
 		slog.Uint64(string(ateattr.StatsMemoryWorkingSetKey), s.GetMemoryWorkingSetBytes()),
 		slog.Float64(string(ateattr.StatsCPUTimeKey), float64(s.GetCpuUsageUsec())/1e6),
+		slog.Uint64(string(ateattr.StatsDNSQueriesKey), s.GetDnsQueries()),
 	)
 	if peak := s.GetMemoryPeakBytes(); peak > 0 {
 		attrs = append(attrs, slog.Uint64(string(ateattr.StatsMemoryPeakKey), peak))
