@@ -33,6 +33,11 @@ jobs:
       # Retain external-volume coverage after the preview gate is introduced.
       ATE_PREVIEW: ALL
       ARTIFACTS: ${{ github.workspace }}/_artifacts
+      # create-kind-cluster.sh pulls the registry, the KVM probe and the node
+      # image through Google's public Docker Hub cache and routes the nodes'
+      # pulls through it: the hosted runners share IPs that exhaust Docker Hub's
+      # unauthenticated pull limit.
+      DOCKER_HUB_MIRROR: https://mirror.gcr.io
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
