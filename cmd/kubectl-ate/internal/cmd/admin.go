@@ -23,6 +23,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"go.ate.dev/substrate/internal/localca"
+	"go.ate.dev/substrate/internal/localca/poolsecret"
 	"go.ate.dev/substrate/internal/localjwtauthority"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -76,19 +77,12 @@ var makeCaPoolCmd = &cobra.Command{
 		pool := &localca.ConcretePool{
 			CAs:              []*localca.CA{ca},
 			ActiveForSigning: makeCaPoolIDFlag,
+			ActivatedAt:      time.Now(),
 		}
 
-		poolBytes, err := localca.Marshal(pool)
+		data, err := poolsecret.Data(pool)
 		if err != nil {
-			return fmt.Errorf("while marshaling pool: %w", err)
-		}
-		certificateChain, err := ca.TLSCertificateChainPEM()
-		if err != nil {
-			return fmt.Errorf("while encoding CA certificate chain: %w", err)
-		}
-		privateKey, err := ca.TLSPrivateKeyPEM()
-		if err != nil {
-			return fmt.Errorf("while encoding CA private key: %w", err)
+			return err
 		}
 
 		secret := &corev1.Secret{
@@ -97,11 +91,7 @@ var makeCaPoolCmd = &cobra.Command{
 				Name:      poolSecretNameFlag,
 			},
 			Type: corev1.SecretTypeTLS,
-			Data: map[string][]byte{
-				"pool":                  poolBytes,
-				corev1.TLSCertKey:       certificateChain,
-				corev1.TLSPrivateKeyKey: privateKey,
-			},
+			Data: data,
 		}
 
 		_, err = kc.CoreV1().Secrets(poolSecretNamespaceFlag).Create(ctx, secret, metav1.CreateOptions{})
