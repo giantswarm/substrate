@@ -477,6 +477,7 @@ func main() {
 	store.s = wmService
 	snapshots.Start()
 	go systemInfoVolumes.run(ctx)
+	wmService.resumeLeftoverSweeps(ctx)
 
 	serverOpts := ateletServerOptions(insecure.NewCredentials())
 	nodeName := os.Getenv("NODE_NAME")
@@ -799,6 +800,10 @@ type Atelet struct {
 	snapshots *snapshottracker.Tracker
 	// actorLocks serializes lifecycle RPCs per actor.
 	actorLocks actorlock.Locks
+	// sweepMu guards leftoverSweeps, the background sweeps of the volumes a
+	// checkpoint left mounted, by actor UID.
+	sweepMu        sync.Mutex
+	leftoverSweeps map[string]*leftoverSweep
 	// workerActorJWTs mints the JWT every snapshot transfer carries.
 	workerActorJWTs *workerActorJWTs
 
@@ -925,6 +930,9 @@ func (s *Atelet) Run(ctx context.Context, req *ateletpb.RunRequest) (resp *atele
 	}()
 
 	s.systemInfoVolumes.Deregister(actorUID)
+	if err := s.endLeftoverSweep(actorUID); err != nil {
+		return nil, status.Errorf(codes.Canceled, "%v", err)
+	}
 	if err := actordirs.ResetActorDirsKeepingVolumes(actorUID); err != nil {
 		return nil, status.Errorf(codes.Canceled, "while resetting actor dirs: %v", err)
 	}
@@ -1287,8 +1295,33 @@ func (s *Atelet) cleanUpAfterCheckpoint(ctx context.Context, req *ateletpb.Check
 			slog.Any("actor", resources.ActorRef{Atespace: req.GetAtespace(), Name: req.GetActorName()}), slog.Any("err", err))
 	}
 
-	if err := s.unmountExternalVolumes(ctx, actorUID, req.GetSpec().GetVolumes()); err != nil {
-		return fmt.Errorf("while unmounting external volumes: %w", err)
+	// The snapshot is committed. A shared volume that stays mounted fails the
+	// checkpoint no longer: an error now would crash the actor and drop the
+	// snapshot. Its mount point stays and a background sweep keeps unmounting
+	// it, since a suspended actor may never come back to this node. A
+	// ReadWriteOnce volume still fails the checkpoint: the suspend detaches it
+	// from the node next.
+	volumes := req.GetSpec().GetVolumes()
+	var stayedMounted []*ateletpb.Volume
+	if err := s.unmountExternalVolumes(ctx, actorUID, volumes); err != nil {
+		if !onlySharedVolumesStayMounted(err) {
+			return fmt.Errorf("while unmounting external volumes: %w", err)
+		}
+		slog.WarnContext(ctx, "Checkpoint committed with shared volumes still mounted",
+			slog.Any("actor", resources.ActorRef{Atespace: req.GetAtespace(), Name: req.GetActorName()}), slog.String("actorUID", actorUID), slog.Any("err", err))
+		stayedMounted = leftoverVolumes(actorUID, volumes, err)
+	}
+
+	if len(stayedMounted) > 0 {
+		// Not crashing the actor if this fails either.
+		if keepLocal {
+			if err := actordirs.ResetActorDirsKeepingVolumes(actorUID); err != nil {
+				return fmt.Errorf("while resetting actor dirs: %w", err)
+			}
+		} else if err := actordirs.RemoveActorFilesKeepingVolumes(actorUID); err != nil {
+			return fmt.Errorf("while removing actor files: %w", err)
+		}
+		return s.sweepLeftoverVolumes(ctx, actorUID, stayedMounted)
 	}
 
 	// Note: we do not crash the actor if resetting the directory fails.
@@ -1739,6 +1772,9 @@ func (s *Atelet) Restore(ctx context.Context, req *ateletpb.RestoreRequest) (res
 	// Canceled so ate-api-server retries instead of crashing the actor. A
 	// failure here points at atelet or the node's disk, not the actor.
 	s.systemInfoVolumes.Deregister(actorUID)
+	if err := s.endLeftoverSweep(actorUID); err != nil {
+		return nil, status.Errorf(codes.Canceled, "%v", err)
+	}
 	if err := actordirs.ResetActorDirsKeepingVolumes(actorUID); err != nil {
 		return nil, status.Errorf(codes.Canceled, "while resetting actor dirs: %v", err)
 	}
@@ -2101,6 +2137,7 @@ func (s *Atelet) Terminate(ctx context.Context, req *ateletpb.TerminateRequest) 
 	s.systemInfoVolumes.Deregister(actorUID)
 
 	// Unmount external volumes
+	s.stopLeftoverSweep(actorUID)
 	if err := s.unmountExternalVolumes(ctx, actorUID, req.GetSpec().GetVolumes()); err != nil {
 		return nil, fmt.Errorf("failed to unmount external volumes during terminate (actor: %s, actorUID: %s): %w", actorRef, actorUID, err)
 	}

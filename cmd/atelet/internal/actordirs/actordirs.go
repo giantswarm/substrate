@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"go.ate.dev/substrate/cmd/atelet/internal/ateletpath"
 	"go.ate.dev/substrate/internal/imagecache"
@@ -103,6 +104,19 @@ func ResetActorDirsKeepingVolumes(actorUID string) error {
 		return fmt.Errorf("while creating volumes dir: %w", err)
 	}
 	return nil
+}
+
+// RemoveActorFilesKeepingVolumes is RemoveActorFilesExceptState for an actor
+// whose external volumes are still mounted: it leaves the volumes directory,
+// and the record of the volumes still mounted, in place.
+func RemoveActorFilesKeepingVolumes(actorUID string) error {
+	if err := os.RemoveAll(ateletpath.ActorSnapshotPath(actorUID)); err != nil {
+		return fmt.Errorf("while deleting actor snapshot dir: %w", err)
+	}
+	return removeAllExcept(ateletpath.ActorPath(actorUID),
+		ateletpath.ExternalVolumeMountsDir(actorUID),
+		ateletpath.ActorSnapshotStateFile(actorUID),
+		ateletpath.LeftoverVolumesFile(actorUID))
 }
 
 // RemoveActorFilesExceptState removes the actor's snapshot directory tree and
@@ -197,8 +211,8 @@ func removeVolumeDirs(actorUID string) []string {
 	return left
 }
 
-// removeAllExcept removes every entry of dir other than keep.
-func removeAllExcept(dir, keep string) error {
+// removeAllExcept removes every entry of dir other than the paths in keep.
+func removeAllExcept(dir string, keep ...string) error {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -208,7 +222,7 @@ func removeAllExcept(dir, keep string) error {
 	}
 	for _, entry := range entries {
 		path := filepath.Join(dir, entry.Name())
-		if path == keep {
+		if slices.Contains(keep, path) {
 			continue
 		}
 		if err := imagecache.RemoveAllWritable(path); err != nil {
