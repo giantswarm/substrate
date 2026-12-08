@@ -6,6 +6,7 @@ category: feature
 status: carried
 commits:
   - 'localca: rotate a CA pool with cross-certified overlap'
+  - 'test(e2e): prove the egress MITM CA rotation on kind'
 upstream:
   outcome: to-file
   refs: [agent-substrate/substrate#932, agent-substrate/substrate#971, agent-substrate/substrate#1931]
@@ -35,4 +36,6 @@ to file: the upstream-shaped patch is branch [`upstream/egress-ca-rotation`](htt
 
 2026-11-27: not replayed at the re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): the `kubectl ate admin add-ca/activate-ca/retire-ca` commands and `localca.CA.CrossCertificate` were not ported onto v1.0.1's `cmd/kubectl-ate/internal/cmd/admin.go`. Recorded as open in the re-pin record (FORK.md).
 
-2026-12-08: ported onto the v1.0.1 line: `localca` (`CrossCertificate`, `AddCA`, `Activate`, `Retire`, `ActivatedAt`), `internal/localca/poolsecret`, and the `kubectl ate admin` commands onto v1.0.1's `admin.go` helpers (`newKubeClient`, `noArgs`, `parseCAKeyType`) with the procedure in `docs/guides/egress-trust-bundle.md` and `docs/reference/kubectl-ate.md`; the e2e `TestEgressMITMCARotation` and its helm-e2e step are not ported (upstream restructured the e2e suites and the workflow), unit tests only.
+2026-12-08: ported onto the v1.0.1 line: `localca` (`CrossCertificate`, `AddCA`, `Activate`, `Retire`, `ActivatedAt`), `internal/localca/poolsecret`, and the `kubectl ate admin` commands onto v1.0.1's `admin.go` helpers (`newKubeClient`, `noArgs`, `parseCAKeyType`) with the procedure in `docs/guides/egress-trust-bundle.md` and `docs/reference/kubectl-ate.md`.
+
+2026-12-08: the e2e proof ported onto v1.0.1's suites: `TestEgressMITMCARotation` in `internal/e2e/suites/egressmitm/rotation_test.go` (gated by `E2E_EGRESS_MITM_ROTATION=1`; the old root as the only anchor stands in for a pinned process, the probe reports `leafAuthorityKeyId`) and its two helm-e2e steps, gVisor and micro-VM, after the other lanes.
