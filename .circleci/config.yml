@@ -48,7 +48,7 @@ parameters:
       images. Moves only together with the chart default, and only with the pin
       (FORK.md, "Re-pin"); never bumped by Renovate on its own.
     type: string
-    default: cr.agentgateway.dev/agentgateway:v1.7.0@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b
+    default: gsoci.azurecr.io/giantswarm/agentgateway-upstream/agentgateway:2.7.0-rc.1@sha256:b8ade74ede4a0c4f8f245abc69826a6c7d5adfd93cb07f83f8f712125ea53d48
 
 jobs:
   release-tag:
