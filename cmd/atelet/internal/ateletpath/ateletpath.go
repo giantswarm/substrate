@@ -113,6 +113,16 @@ func ActorSnapshotStateFile(actorUID string) string {
 	)
 }
 
+// LeftoverVolumesFile records the external volumes a checkpoint left mounted,
+// so a restarted atelet keeps unmounting them. Like ActorSnapshotStateFile it
+// lives directly under ActorPath, outside the subdirs actordirs wipes.
+func LeftoverVolumesFile(actorUID string) string {
+	return filepath.Join(
+		ActorPath(actorUID),
+		"leftover-volumes.pb",
+	)
+}
+
 // SandboxAssetsDir holds the actor's sandbox runtime assets, one entry per
 // asset name, each a hard link (or a directory of hard links, for a gVisor
 // release) from SandboxAssetCacheDir. The worker runs binaries from here

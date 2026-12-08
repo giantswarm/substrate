@@ -81,6 +81,9 @@ func (f *fakeWorkerPlugin) UnmountVolume(ctx context.Context, volumeID string, t
 var _ volume.VolumePluginWorkerPlane = (*fakeWorkerPlugin)(nil)
 
 func TestUnmountExternalVolumes(t *testing.T) {
+	window := unmountRetryWindow
+	unmountRetryWindow = 0
+	t.Cleanup(func() { unmountRetryWindow = window })
 	ctx := context.Background()
 	actorUID := "test-actor-123"
 
