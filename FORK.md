@@ -91,7 +91,8 @@ suspends an actor its successor resumed; the existing volume mounted per actor a
 mounted; the crashed actor's resume refused as `TERMINAL_STATE`, without which a request waits out the parking budget;
 the lost golden taken again on the first resume of an actor that borrows it; the CA pool rotation with a
 cross-certified overlap (`kubectl ate admin add-ca`, `activate-ca`, `retire-ca`); the sandbox's DNS queries counted by
-template (`WorkloadStatsSample.dns_queries`, 10001); the worker-drain and rolling-pool recoveries of resume, suspend and golden takes, the bounded restore, the refusal of an
+template (`WorkloadStatsSample.dns_queries`, 10001); the checkpoint kept when a shared volume stays mounted (a retried unmount, then a background sweep), without which a busy mount crashes a suspending actor and drops its snapshot;
+the worker-drain and rolling-pool recoveries of resume, suspend and golden takes, the bounded restore, the refusal of an
 empty-volume restore from the 1.x layout; the chart knobs the platform sets (`podLabels`, `metrics.podMonitor`,
 `atelet.{nodeSelector,tolerations,affinity,priorityClassName,updateStrategy,registryCredentialSecrets,serviceAccount}`,
 `atelet.imageCache.pinnedImages`, `ateController.busyWorker`, `ateApi.{serviceAccount,extraEnv}`,
