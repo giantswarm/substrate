@@ -39,6 +39,7 @@ func measuredSample() *ateworkerpb.WorkloadStatsSample {
 		MemoryPeakBytes:       48 << 20,
 		MemoryWorkingSetBytes: 32 << 20,
 		CpuUsageUsec:          1_500_000,
+		DnsQueries:            120,
 		ObservedAtUnixNano:    1_700_000_000_000_000_000,
 		EpochUnixNano:         1_699_999_990_000_000_000,
 	}
@@ -80,6 +81,9 @@ func TestUsageAttrsMeasured(t *testing.T) {
 	}
 	if v := got[string(ateattr.StatsCPUTimeKey)]; v.Kind() != slog.KindFloat64 || v.Float64() != 1.5 {
 		t.Errorf("cpu.time = %v, want 1.5 seconds as a float", v)
+	}
+	if v := got[string(ateattr.StatsDNSQueriesKey)]; v.Kind() != slog.KindUint64 || v.Uint64() != 120 {
+		t.Errorf("dns.queries = %v, want 120", v)
 	}
 	for k, want := range map[string]string{
 		string(ateattr.WorkerPoolNamespaceKey): "team-a",

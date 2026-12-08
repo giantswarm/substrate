@@ -173,11 +173,11 @@ const (
 // the epoch is per activation. The measurement names follow the
 // ate.actor.stats.* instruments and share their units, so a query works the
 // same on both signals: the memory keys are bytes, StatsCPUTimeKey is seconds
-// as a double.
+// as a double, StatsDNSQueriesKey a count.
 //
 // ActorEpochKey identifies one activation of an actor, a Run or Restore, as the
-// unix-nano time it began. It is the boundary of ate.stats.cpu.time, which
-// restarts at zero with each activation.
+// unix-nano time it began. It is the boundary of ate.stats.cpu.time and
+// ate.stats.dns.queries, which restart at zero with each activation.
 const (
 	ActorEpochKey            = attribute.Key("ate.actor.epoch")
 	StatsKindKey             = attribute.Key("ate.stats.kind")
@@ -185,6 +185,7 @@ const (
 	StatsMemoryPeakKey       = attribute.Key("ate.stats.memory.peak")
 	StatsMemoryWorkingSetKey = attribute.Key("ate.stats.memory.working_set")
 	StatsCPUTimeKey          = attribute.Key("ate.stats.cpu.time")
+	StatsDNSQueriesKey       = attribute.Key("ate.stats.dns.queries")
 )
 
 // SandboxOOMKillsKey is memory.events' oom_kill for the sandbox cgroup leaf, on
