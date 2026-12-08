@@ -17,6 +17,7 @@ commits:
   - 'fix(ci): keep the line''s e2e-test-matrix job key on the re-pin'
   - 'fix(e2e): pass the atespace to the port-in-Host egress probe'
   - 'test(e2e): run the line''s agentgateway in the kind e2e'
+  - 'chore(agentgateway): run 2.7.0-rc.1, the line on upstream v1.7.0'
   - 'chore(agentgateway): run 2.6.0, which counts refusals per actor'
   - 'chore(agentgateway): run 2.6.1, which counts raw tcp refusals'
   - 'chore(agentgateway): run 2.6.5, which mints through MintActorJwt'
