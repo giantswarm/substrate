@@ -128,8 +128,8 @@ groups:
       through ate.actor.epoch, since when.
 
       Group by ate.stats.source before you add values: the two sources do not
-      measure the same thing. ate.stats.cpu.time restarts at zero with each
-      ate.actor.epoch. ate.stats.memory.usage and ate.stats.memory.working_set
+      measure the same thing. ate.stats.cpu.time and ate.stats.dns.queries restart
+      at zero with each ate.actor.epoch. ate.stats.memory.usage and ate.stats.memory.working_set
       are absolute; ate.stats.memory.peak is as the source reports it.
 
       This stream may be sampled or dropped. Select it by event name; thus a
@@ -172,5 +172,8 @@ groups:
         requirement_level:
           conditionally_required: ate.stats.source is not unspecified.
       - ref: ate.stats.cpu.time
+        requirement_level:
+          conditionally_required: ate.stats.source is not unspecified.
+      - ref: ate.stats.dns.queries
         requirement_level:
           conditionally_required: ate.stats.source is not unspecified.
