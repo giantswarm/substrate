@@ -70,6 +70,27 @@ jobs:
             ~/go/pkg/mod
           key: unit-go-${{ runner.os }}-${{ github.sha }}
           restore-keys: unit-go-${{ runner.os }}-
+      - name: Release download fault-injection tests
+        run: python3 .github/scripts/release-assets-test.py
+      - name: Resolve release asset versions
+        id: assets
+        run: |
+          echo "weaver=$(sed -n 's/^WEAVER_VERSION="\(.*\)"$/\1/p' hack/verify/metrics.sh)" >> "$GITHUB_OUTPUT"
+          echo "envtest=$(sed -n 's/^const kubeVersion = "\(.*\)"$/\1/p' internal/testenv/testenv.go)" >> "$GITHUB_OUTPUT"
+      - name: Cache Weaver release
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/substrate-release-assets/weaver
+          key: release-assets-v1-${{ runner.os }}-${{ runner.arch }}-weaver-${{ steps.assets.outputs.weaver }}
+      - name: Cache envtest control plane
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.local/share/kubebuilder-envtest
+          key: release-assets-v1-${{ runner.os }}-${{ runner.arch }}-envtest-${{ steps.assets.outputs.envtest }}-${{ hashFiles('hack/tools/setup-envtest/go.sum') }}
+      - name: Prepare envtest with retries
+        run: .github/scripts/retry.sh hack/run-tool.sh setup-envtest use '${{ steps.assets.outputs.envtest }}' --print path
+      - name: Prove envtest resolves from the installed cache
+        run: hack/run-tool.sh setup-envtest use '${{ steps.assets.outputs.envtest }}' -i --print path
       # we only test on amd64, make sure everything still builds for arm64
       - name: build for arm64
         run: GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...
@@ -142,6 +163,10 @@ jobs:
           name: test-results-unit
           path: ${{ env.ARTIFACTS }}
           if-no-files-found: error
+      # hack/verify/metrics.sh runs a weaver of its pinned version when one is
+      # on PATH, instead of pulling its Docker Hub image.
+      - name: Install the pinned Weaver
+        run: RELEASE_ASSET_CACHE="$HOME/.cache/substrate-release-assets" .github/scripts/install-release-tool.sh weaver '${{ steps.assets.outputs.weaver }}'
       - name: verify
         run: hack/verify-all.sh
       - name: Save Go build cache
