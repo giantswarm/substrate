@@ -3,21 +3,21 @@ id: ca-pools-rotate-with-cross-certified-overlap
 fork: substrate
 theme: credential-injection
 category: feature
-status: dropped
+status: carried
 commits:
   - 'localca: rotate a CA pool with cross-certified overlap'
 upstream:
   outcome: to-file
   refs: [agent-substrate/substrate#932, agent-substrate/substrate#971, agent-substrate/substrate#1931]
-  exit: "re-port onto the v1.0.1 line: the `kubectl ate admin add-ca/activate-ca/retire-ca` commands and `localca.CA.CrossCertificate` were not ported onto v1.0.1's `cmd/kubectl-ate/internal/cmd/admin.go`"
+  exit: "agent-substrate/substrate#1931: upstream takes `add-ca`, `activate-ca` and `retire-ca` (branch `upstream/egress-ca-rotation` to be rebased onto v1.0.1 and cut to the commands)"
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-08
 ---
 # CA pools rotate with a cross-certified overlap
 
 ## Change
 
-CA pools rotate with a cross-certified overlap (`kubectl-ate admin add-ca`: a new CA, not signing, whose key the signing CA also certifies — `localca.CA.CrossCertificate`, dated from the signing CA's start; `activate-ca`: signs from then on, refused for a CA the signer did not cross-certify, `ActivatedAt` recorded, every leaf and `tls.crt` carry the cross-certificate; `retire-ca`: refused for the signer and until it has signed for `--min-signing-age`, 20m; `get-ca-pool`; `internal/localca/poolsecret` keeps `tls.crt`/`tls.key` on the signer under optimistic concurrency; `make-ca-pool` records the activation time; the procedure in `docs/egress-trust-bundle.md`; the e2e `TestEgressMITMCARotation` in helm-e2e per sandbox class, with the probe's `roots=pinned`)
+CA pools rotate with a cross-certified overlap (`kubectl-ate admin add-ca`: a new CA, not signing, whose key the signing CA also certifies — `localca.CA.CrossCertificate`, dated from the signing CA's start; `activate-ca`: signs from then on, refused for a CA the signer did not cross-certify, `ActivatedAt` recorded, every leaf and `tls.crt` carry the cross-certificate; `retire-ca`: refused for the signer and until it has signed for `--min-signing-age`, 20m; `get-ca-pool`; `internal/localca/poolsecret` keeps `tls.crt`/`tls.key` on the signer under optimistic concurrency; `make-ca-pool` records the activation time; the procedure in `docs/egress-trust-bundle.md`)
 
 ## Reason
 
@@ -34,3 +34,5 @@ to file: the upstream-shaped patch is branch [`upstream/egress-ca-rotation`](htt
 2026-10-20, decided on internal issue 38652, comment 6301541135: class 4 upstream issue; destination agent-substrate/substrate#1931 (assigned upstream), the first upstream step `add-ca`, `activate-ca` and `remove-ca` mirroring the JWT-pool commands (`cmd/kubectl-ate/internal/cmd/admin.go:168-245`); first step none until #1931 moves; branch `upstream/egress-ca-rotation` @ `fa028bf67` (six commits, to be squashed and cut to the commands); test `TestEgressMITMCARotation`; depends on no theme; owner unassigned; draft: internal issue 38652, comment 6301547059.
 
 2026-11-27: not replayed at the re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): the `kubectl ate admin add-ca/activate-ca/retire-ca` commands and `localca.CA.CrossCertificate` were not ported onto v1.0.1's `cmd/kubectl-ate/internal/cmd/admin.go`. Recorded as open in the re-pin record (FORK.md).
+
+2026-12-08: ported onto the v1.0.1 line: `localca` (`CrossCertificate`, `AddCA`, `Activate`, `Retire`, `ActivatedAt`), `internal/localca/poolsecret`, and the `kubectl ate admin` commands onto v1.0.1's `admin.go` helpers (`newKubeClient`, `noArgs`, `parseCAKeyType`) with the procedure in `docs/guides/egress-trust-bundle.md` and `docs/reference/kubectl-ate.md`; the e2e `TestEgressMITMCARotation` and its helm-e2e step are not ported (upstream restructured the e2e suites and the workflow), unit tests only.
