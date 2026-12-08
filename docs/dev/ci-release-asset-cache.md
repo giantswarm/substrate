@@ -1,7 +1,7 @@
 # CI release asset caches
 
 The fork's [PR workflow](../../.github/workflows/pr-workflow.yaml) caches
-Weaver and envtest; the [Helm workflow](../../.github/workflows/helm-e2e.yaml)
+Weaver and envtest; the [helm-verify workflow](../../.github/workflows/helm-verify.yaml)
 caches helm-unittest. These caches keep transient GitHub release-download
 failures from blocking setup when the pinned assets are already available.
 The archive installer supports Linux amd64 runners.
@@ -15,7 +15,7 @@ There are no fallback restore keys.
 | --- | --- | --- |
 | Weaver archive and upstream SHA-256 file | `~/.cache/substrate-release-assets/weaver/<version>/linux-amd64` | `weaver-<version>`, read from `WEAVER_VERSION` in `hack/verify/metrics.sh` |
 | envtest installed control-plane binaries | `~/.local/share/kubebuilder-envtest` | `envtest-<selector>-<hash>`, using `kubeVersion` in `internal/testenv/testenv.go` and the hash of `hack/tools/setup-envtest/go.sum` |
-| helm-unittest archive and upstream checksum list | `~/.cache/substrate-release-assets/helm-unittest/<version>/linux-amd64` | `helm-unittest-1.0.3`, pinned in the Helm workflow |
+| helm-unittest archive and upstream checksum list | `~/.cache/substrate-release-assets/helm-unittest/<version>/linux-amd64` | `helm-unittest-1.0.3`, pinned in the helm-verify workflow |
 
 The Actions archive paths cover each tool's entire directory above the version
 subdirectory. `RELEASE_ASSET_CACHE` supplies the archive cache root to
