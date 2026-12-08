@@ -32,6 +32,13 @@ if [[ $# -gt 0 ]]; then
       echo "  KIND_CLUSTER_NAME      Name of the cluster to create (default: kind)."
       echo "  IP_FAMILY              Address families for pods and Services: ipv4, ipv6 or dual (default: ipv4)."
       echo "  ATE_KIND_RESERVED_CPU  CPU reserved for the kubelet and the system on each node (default: none)."
+      echo "  DOCKER_HUB_MIRROR      URL of a pull-through cache of Docker Hub, e.g. https://mirror.gcr.io: the registry,"
+      echo "                         the KVM probe and the node image are pulled through it, and the nodes' containerd"
+      echo "                         resolves docker.io through it (default: none, every pull goes to Docker Hub)."
+      echo "                         A refused pull is retried, then the image comes from Docker Hub."
+      echo "  MIRROR_PULL_ATTEMPTS   Pulls through the mirror per image before Docker Hub (default: 5)."
+      echo "  MIRROR_PULL_BACKOFF    Seconds before the first retry, doubling after each (default: 10)."
+      echo "  KIND_NODE_IMAGE        The node image kind runs (default: kind's own)."
       exit 0
       ;;
   esac
@@ -50,6 +57,72 @@ case "${IP_FAMILY}" in
 esac
 
 mkdir -p "${ROOT}/bin"
+
+# Docker Hub pulls go through DOCKER_HUB_MIRROR when it is set, a pull-through
+# cache of Docker Hub such as https://mirror.gcr.io: the host pulls the
+# registry, the KVM probe's busybox and the node image from it under their
+# Docker Hub names, so docker finds them locally, and the nodes' containerd
+# resolves docker.io through it (step 3). Unset, every pull goes to Docker
+# Hub, whose unauthenticated rate limit a shared IP (a hosted CI runner)
+# exhausts.
+DOCKER_HUB_MIRROR="${DOCKER_HUB_MIRROR:-}"
+KIND_NODE_IMAGE="${KIND_NODE_IMAGE:-}"
+
+# kind's own default node image, read from the kind module hack/kind.sh runs.
+kind_default_node_image() {
+  local module
+  module="$(cd "${ROOT}/hack/tools/kind" && go mod download sigs.k8s.io/kind && go list -m -f '{{.Dir}}' sigs.k8s.io/kind)"
+  sed -n 's/^const Image = "\(.*\)"$/\1/p' "${module}/pkg/apis/config/defaults/image.go"
+}
+
+# Pulls one Docker Hub image through the mirror and tags it under its Docker
+# Hub name. A digest pins the pull; the local tag is the name in front of it.
+# The mirror's per-minute quota is shared, so a refused pull is retried with
+# backoff (MIRROR_PULL_ATTEMPTS, first wait MIRROR_PULL_BACKOFF seconds,
+# doubling); when the mirror still refuses, the image comes from Docker Hub.
+MIRROR_PULL_ATTEMPTS="${MIRROR_PULL_ATTEMPTS:-5}"
+MIRROR_PULL_BACKOFF="${MIRROR_PULL_BACKOFF:-10}"
+pull_through_mirror() {
+  local image="$1" name="${1%%@*}" digest="" path
+  if [[ "${image}" == *@* ]]; then
+    digest="${image#*@}"
+  fi
+  path="${name}"
+  if [[ "${path}" != */* ]]; then
+    path="library/${path}"
+  fi
+  local mirrored="${DOCKER_HUB_MIRROR#https://}/${path}${digest:+@${digest}}"
+  local attempt wait="${MIRROR_PULL_BACKOFF}"
+  for ((attempt = 1; attempt <= MIRROR_PULL_ATTEMPTS; attempt++)); do
+    if docker pull "${mirrored}"; then
+      docker tag "${mirrored}" "${name}"
+      echo "Pulled ${image} from ${DOCKER_HUB_MIRROR} (attempt ${attempt})."
+      return 0
+    fi
+    if ((attempt < MIRROR_PULL_ATTEMPTS)); then
+      echo "Pull of ${mirrored} failed (attempt ${attempt}/${MIRROR_PULL_ATTEMPTS}); retrying in ${wait}s..." >&2
+      sleep "${wait}"
+      wait=$((wait * 2))
+    fi
+  done
+  echo "The mirror refused ${image} ${MIRROR_PULL_ATTEMPTS} times; pulling it from Docker Hub..." >&2
+  docker pull "${image}"
+  docker tag "${image}" "${name}"
+  echo "Pulled ${image} from Docker Hub."
+}
+
+node_image="${KIND_NODE_IMAGE}"
+if [[ -n "${DOCKER_HUB_MIRROR}" ]]; then
+  if [[ -z "${node_image}" ]]; then
+    node_image="$(kind_default_node_image)"
+  fi
+  echo "Pulling Docker Hub images through ${DOCKER_HUB_MIRROR}..."
+  pull_through_mirror registry:3
+  pull_through_mirror busybox
+  pull_through_mirror "${node_image}"
+  # kind looks the image up by the tag the pull left behind, not by the digest.
+  node_image="${node_image%%@*}"
+fi
 
 # 1. Create registry container unless it already exists
 echo "Setting up local docker registry '${reg_name}' on port ${reg_port}..."
@@ -92,6 +165,11 @@ apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
 - role: control-plane
 EOF
+if [[ -n "${node_image}" ]]; then
+  cat <<EOF >> "${ROOT}/bin/kind-config.yaml"
+  image: ${node_image}
+EOF
+fi
 if [ "${HAS_KVM}" = "1" ]; then
   cat <<EOF >> "${ROOT}/bin/kind-config.yaml"
   # Bind-mount /dev/kvm into the node so micro-VM (kata + cloud-hypervisor)
@@ -242,3 +320,19 @@ data:
     host: "localhost:${reg_port}"
     help: "https://kind.sigs.k8s.io/docs/user/local-registry/"
 EOF
+
+# The nodes resolve docker.io through the mirror, Docker Hub itself as the
+# fallback. containerd reads the host file at every pull: nothing restarts.
+if [[ -n "${DOCKER_HUB_MIRROR}" ]]; then
+  echo "Routing the nodes' Docker Hub pulls through ${DOCKER_HUB_MIRROR}..."
+  MIRROR_DIR="/etc/containerd/certs.d/docker.io"
+  for node in $("${ROOT}"/hack/kind.sh get nodes --name "${KIND_CLUSTER_NAME}"); do
+    docker exec "${node}" mkdir -p "${MIRROR_DIR}"
+    cat <<EOF | docker exec -i "${node}" cp /dev/stdin "${MIRROR_DIR}/hosts.toml"
+server = "https://registry-1.docker.io"
+
+[host."${DOCKER_HUB_MIRROR}"]
+  capabilities = ["pull", "resolve"]
+EOF
+  done
+fi
