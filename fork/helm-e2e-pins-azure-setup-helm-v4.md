@@ -9,7 +9,7 @@ commits:
 upstream:
   outcome: to-file
   refs: [kagent-dev/substrate#86, kagent-dev/substrate#96]
-  exit: "re-port onto the v1.0.1 line: v1.0.1 reworked `helm-e2e.yaml`; not re-applied (helm-verify keeps the pin)"
+  exit: "Stays dropped: setup-helm is pinned by commit upstream (kagent-dev/substrate#86, 9d1968a9), v1.0.1's helm-e2e installs no Helm plugin, and helm-verify keeps its `version` input; kagent-dev/substrate#96 (open) proposes the version input upstream"
   class: 5
   destination: 'kagent-dev/substrate#96 (version input on azure/setup-helm in helm-e2e.yaml and helm-verify.yaml); the SHA pin half is upstream since kagent-dev/substrate#86 (9d1968a9)'
   first_step: 'a maintainer reviews kagent-dev/substrate#96 and approves its workflow runs'
@@ -21,7 +21,7 @@ upstream:
   decision: issuecomment-6301358702
   couplings: [compat-migrations]
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-08
 ---
 # helm-e2e pins `azure/setup-helm` to its v4.3.1 release by commit and installs Helm v4.3.0 on every …
 
@@ -44,3 +44,5 @@ to file: the upstream-shaped patch is branch [`upstream/helm-e2e-pin-setup-helm`
 2026-10-23: opened as kagent-dev/substrate#96, ready for review, from `upstream/helm-version-pin` (`fd43d844`); Helm v4.3.1 is still the latest Helm 4 release.
 
 2026-11-27: not replayed at the re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): v1.0.1 reworked `helm-e2e.yaml`; not re-applied (helm-verify keeps the pin). Recorded as open in the re-pin record (FORK.md).
+
+2026-12-08: stays dropped, not ported: v1.0.1's helm-e2e takes the SHA-pinned `azure/setup-helm` from upstream and installs no Helm plugin, so the unversioned install that broke `helm plugin install --verify=false` has no consumer there; helm-unittest is installed by the release asset cache in helm-verify, which pins Helm v4.3.0.

@@ -3,7 +3,7 @@ id: fork-infrastructure-release-asset-cache
 fork: substrate
 theme: ci-publish-infra
 category: infra
-status: superseded
+status: carried
 commits:
   - 'ci(fork): cache and retry release asset downloads'
 upstream:
@@ -11,7 +11,7 @@ upstream:
   refs: [giantswarm/substrate#577]
   exit: Remove when the fork no longer owns these CI workflows.
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-08
 ---
 # CI release asset caches
 
@@ -36,3 +36,5 @@ Release-download 504s exposed the uncached setup paths. The fork now retains
 verified archives and the installed envtest control plane between CI runs.
 
 2026-11-27: re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): folded into the fork infrastructure commit (fork-only files carried whole).
+
+2026-12-08: wired at the re-pin onto v1.0.1: the 2026-11-27 fold carried the scripts and the doc but no workflow ran them. `run-tests` now runs the download fault-injection tests, caches and installs the pinned Weaver, and prepares envtest with retries from a cache keyed on its selector and lockfile; `helm-verify` caches and installs helm-unittest and runs `helm unittest` on the four charts (v1.0.1's workflows run no chart tests). CircleCI downloads none of these assets. Workflow-only; the fault-injection test passes locally.

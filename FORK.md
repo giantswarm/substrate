@@ -98,8 +98,12 @@ x/net v0.62.0, klauspost/compress v1.20.2, go-jose v4.1.8, OpenTelemetry v1.47.0
 2.x and leaves with the fleet. The ledger files name each one's commits, upstream item and exit.
 
 Dropped at the 2026-11-27 re-pin onto v1.0.1, each by the upstream mechanism (file:line at v1.0.1) or the place it
-moved to; their ledger files are deleted. Rows that stay as files but were not replayed are `status: dropped` with
-an exit that names the port still to do; rows folded into another commit are `status: superseded`.
+moved to; their ledger files are deleted. `helm-e2e-pins-azure-setup-helm-v4` stays as a file with `status: dropped`,
+its exit naming the upstream mechanism that replaces it; rows folded into another commit are `status: superseded`.
+The rows first left unreplayed or folded without their content (the helm-e2e lanes and dump, the Docker Hub mirror, the
+atelet-restart e2e suite, the release asset cache and the release checklist's upgrade-entry text) were ported or wired
+on 2026-12-08, and `signal-without-otlp-endpoint-exports-nothing` was restored from the drop below: v1.0.1's chart turns
+off a disabled signal only, and the upstream fix, kagent-dev/substrate#116, is on `main` and not in `release-1.0`.
 
 | Ledger file | Replaced by |
 |---|---|
@@ -159,7 +163,6 @@ an exit that names the port still to do; rows folded into another commit are `st
 | `route-outcome-denied-for-a-403` | upstream-provides: as#2534 4ebd668d6 in T |
 | `rustfs-bucket-init-job-helm-hook` | drop: T documents a manual Job delete (`charts/substrate/README.md:208-212`); platform sets `rustfs.enabled: false` |
 | `sandboxs-etc-hosts-names-own-hostname-both` | upstream-provides: `internal/ateworker/actornet/etcfiles.go:24-38` (WriteRootfsHosts/SandboxHosts) |
-| `signal-without-otlp-endpoint-exports-nothing` | upstream-provides: `charts/substrate/templates/_helpers.tpl:131-134` sets `OTEL_<SIGNAL>_EXPORTER=none` |
 | `store-migrates-actortemplate-row-release-before-upstream` | drop: folded into `cmd/ate-convert` (TrustBundleDataSource legacy field 1 / `names` 3 → `names` 1) |
 | `suspend-survives-worker-deleted-under-release` | upstream-provides: `cmd/ateapi/internal/store/atepg/worker_assignment.go:166-171` (a release whose worker is gone succeeds in the same transaction) |
 | `suspended-actor-carries-no-stale-crash` | upstream-provides: `workflow_suspend.go:348` (FinalizeSuspended requires SUSPENDING, a CRASHED actor is never committed SUSPENDED); stale crashes on converted rows are dropped by `cmd/ate-convert` |

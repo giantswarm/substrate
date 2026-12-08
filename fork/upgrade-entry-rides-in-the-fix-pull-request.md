@@ -3,21 +3,21 @@ id: upgrade-entry-rides-in-the-fix-pull-request
 fork: substrate
 theme: ci-publish-infra
 category: infra
-status: superseded
+status: carried
 commits:
-  - 'docs(release): the upgrade entry rides in the fix''s pull request, checked'
+  - 'docs(release): the upgrade entry rides in the fix''s pull request'
 upstream:
   outcome: fork-only
   refs: []
-  exit: none
+  exit: "Remove when the line stops keeping per-release upgrade entries in docs/guides/upgrade.md; upstream's releasing.md names none"
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-08
 ---
 # the upgrade entry rides in the pull request of the fix that cuts the patch
 
 ## Change
 
-`docs/dev/release-notes.md`, "Cut a release", states that the `docs/upgrade.md` entry of a patch rides in the pull request of the change that cuts it. The workflow `upgrade-entry` (`.github/scripts/upgrade-entry.sh`, with fixture runs in `upgrade-entry-test.sh`) fails a `feat`, `fix`, `perf`, `refactor` or `security` pull request against a line that leaves `docs/upgrade.md` alone, unless its description has a line `no-upgrade-entry: <reason>`.
+`docs/dev/releasing.md`, "Cut a release", states that the `docs/guides/upgrade.md` entry rides in the pull request of the change that cuts the release. The workflow `upgrade-entry` (`.github/scripts/upgrade-entry.sh`, with fixture runs in `upgrade-entry-test.sh`) fails a `feat`, `fix`, `perf`, `refactor` or `security` pull request against a line that leaves `docs/guides/upgrade.md` alone, unless its description has a line `no-upgrade-entry: <reason>`.
 
 ## Reason
 
@@ -30,3 +30,5 @@ not ours: the check names `docs/upgrade.md` and the line's release tooling, file
 [#404](https://github.com/giantswarm/substrate/pull/404)
 
 2026-11-27: re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): folded into the fork infrastructure commit (fork-only files carried whole).
+
+2026-12-08: written onto the v1.0.1 line: the 2026-11-27 fold claimed this text but v1.0.1's `release-notes.md` has no "Cut a release" section and the checklist is `docs/dev/releasing.md`; the entry file is `docs/guides/upgrade.md` (the per-step entries of the line follow its "Giant Swarm line" section). Subject shortened to fit the 72 characters the line requires of a commit subject.

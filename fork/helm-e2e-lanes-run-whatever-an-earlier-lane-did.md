@@ -3,13 +3,13 @@ id: helm-e2e-lanes-run-whatever-an-earlier-lane-did
 fork: substrate
 theme: ci-publish-infra
 category: infra
-status: dropped
+status: carried
 commits:
   - 'ci(helm-e2e): run every lane whatever an earlier lane did'
 upstream:
   outcome: to-file
   refs: [kagent-dev/substrate#71]
-  exit: "re-port onto the v1.0.1 line: v1.0.1 reworked `helm-e2e.yaml`; not re-applied"
+  exit: "kagent-dev/substrate#71 (open at 2026-12-08) carries it; falls away at the re-pin onto the first release that contains it"
   class: 5
   destination: 'kagent-dev/substrate#71, which also carries helm-e2e-dumps-restarted-containers-end'
   first_step: 'comment on kagent-dev/substrate#71 asking a maintainer to approve its workflow runs (action_required) and to review it'
@@ -20,7 +20,7 @@ upstream:
   draft: issuecomment-6301363233
   decision: issuecomment-6301358702
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-08
 ---
 # helm-e2e's lanes each run, whatever an earlier lane did
 
@@ -43,3 +43,5 @@ The lanes are steps of one job, so a failed lane skipped every later one: a flak
 2026-10-23: kagent-dev/substrate#71 also carries the restarted-container dump (helm-e2e-dumps-restarted-containers-end) as its second commit, so both changes share one review.
 
 2026-11-27: not replayed at the re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): v1.0.1 reworked `helm-e2e.yaml`; not re-applied. Recorded as open in the re-pin record (FORK.md).
+
+2026-12-08: ported onto the v1.0.1 line: the `lanes-ready` id sits on the last setup step (`Trust local E2E TLS origins`), and the guard covers every step after it up to the manifest check, the node-focus steps and the two egress credential lanes included; the atelet-restart lane is a lane of its own (`test(e2e): require the first suspend after an atelet restart to commit`). Workflow-only; not run locally.
