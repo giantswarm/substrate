@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # Fork (giantswarm/substrate): a pull request that ships a change carries its
-# docs/guides/upgrade.md entry or says why it needs none (docs/dev/release-notes.md,
+# docs/guides/upgrade.md entry or says why it needs none (docs/dev/releasing.md,
 # "Cut a release"). A workflow of its own, so an edit of the description
 # re-runs this check alone, not the suites.
 name: upgrade-entry
