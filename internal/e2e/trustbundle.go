@@ -20,11 +20,13 @@ import (
 	"encoding/pem"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"go.ate.dev/substrate/internal/clustertrustbundle"
 	"go.ate.dev/substrate/internal/localca"
+	"go.ate.dev/substrate/internal/localca/poolsecret"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -48,7 +50,7 @@ const (
 	// way, so it does not follow the deployment's naming.
 	egressCAPoolSecretName = "egress-mitm-ca-pool"
 
-	egressCAPoolSecretKey = "pool"
+	egressCAPoolSecretKey = poolsecret.PoolKey
 )
 
 // EnsureEgressTrustBundle makes sure the egress trust bundle exists, then
@@ -235,6 +237,36 @@ func waitForEgressTrustBundle(t *testing.T, ctx context.Context, clients *Client
 		time.Sleep(1 * time.Second)
 	}
 	t.Fatalf("timed out waiting for ClusterTrustBundle %q to carry the pool's root certificates (last observed: %.80q...); is atecontroller's EgressMITMTrustReconciler running?", EgressTrustBundleObjectName, last)
+}
+
+// EgressTrustPool reads the egress MITM CA pool.
+func EgressTrustPool(t *testing.T, ctx context.Context, clients *Clients) *localca.ConcretePool {
+	t.Helper()
+	pool, err := poolsecret.Get(ctx, clients.K8s.CoreV1().Secrets(SystemNamespace()), egressCAPoolSecretName)
+	if err != nil {
+		t.Fatalf("reading the egress CA pool: %v", err)
+	}
+	return pool
+}
+
+// UpdateEgressTrustPool changes the egress MITM CA pool the way the
+// `kubectl-ate admin` CA rotation commands do (mutate applied through
+// poolsecret.Update, which keeps tls.crt and tls.key on the signing CA) and
+// waits until the reconciler publishes the bundle of the resulting pool's
+// roots. It returns the pool as written. The pool is not put back: the caller
+// owns a cluster-wide rotation.
+func UpdateEgressTrustPool(t *testing.T, ctx context.Context, clients *Clients, mutate func(*localca.ConcretePool) error) *localca.ConcretePool {
+	t.Helper()
+	pool, err := poolsecret.Update(ctx, clients.K8s.CoreV1().Secrets(SystemNamespace()), egressCAPoolSecretName, mutate)
+	if err != nil {
+		t.Fatalf("updating the egress CA pool: %v", err)
+	}
+	var roots strings.Builder
+	for _, ca := range pool.CAs {
+		roots.Write(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: ca.RootCertificate.Raw}))
+	}
+	waitForEgressTrustBundle(t, ctx, clients, roots.String())
+	return pool
 }
 
 // ServiceDNSTrustBundle returns the service-DNS signer's roots as PEM, for a

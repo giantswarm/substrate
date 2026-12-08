@@ -158,6 +158,29 @@ jobs:
           E2E_ATELET_RESTART: "1"
           E2E_JUNIT_FILE: ${{ github.workspace }}/_artifacts/helm-atelet-restart.xml
         run: hack/run-e2e-kind.sh ./internal/e2e/suites/ateletrestart -v -args --no-color --preview="${ATE_PREVIEW}"
+      - name: Run E2E tests (egress MITM CA rotation, gVisor)
+        if: ${{ !cancelled() && steps.lanes-ready.outcome == 'success' }}
+        # Rotates the egress MITM CA (add-ca, activate-ca, retire-ca) while
+        # long-running, resumed and new actors fetch through the gateway, and
+        # requires that no fetch fails. Its own step, after every other lane: it
+        # changes the pool every MITM test depends on, so nothing may run beside
+        # it, and it leaves the pool rotated.
+        env:
+          E2E_EGRESS_MITM_ROTATION: "1"
+          E2E_JUNIT_FILE: ${{ github.workspace }}/_artifacts/helm-mitm-rotation.xml
+        run: hack/run-e2e-kind.sh ./internal/e2e/suites/egressmitm -run '^TestEgressMITMCARotation$' -timeout 20m -v -args --no-color --preview="${ATE_PREVIEW}"
+      - name: Focus the node on micro-VM
+        if: ${{ !cancelled() && steps.lanes-ready.outcome == 'success' }}
+        run: hack/e2e-focus-sandbox-class.sh microvm
+      - name: Run E2E tests (egress MITM CA rotation, micro-VM)
+        if: ${{ !cancelled() && steps.lanes-ready.outcome == 'success' }}
+        # The same rotation on the micro-VM runtime, which delivers the bundle
+        # over the virtio-fs share and restores actors with the snapshot's clock.
+        env:
+          E2E_EGRESS_MITM_ROTATION: "1"
+          E2E_SANDBOX_CLASS: microvm
+          E2E_JUNIT_FILE: ${{ github.workspace }}/_artifacts/helm-mitm-rotation-microvm.xml
+        run: hack/run-e2e-kind.sh ./internal/e2e/suites/egressmitm -run '^TestEgressMITMCARotation$' -timeout 20m -v -args --no-color --preview="${ATE_PREVIEW}"
       - name: Require every lane to have run tests
         if: always()
         run: |
