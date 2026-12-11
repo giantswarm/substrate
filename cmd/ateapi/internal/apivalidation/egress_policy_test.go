@@ -23,6 +23,7 @@ import (
 	"go.ate.dev/substrate/api/ateapi/v1"
 	"go.ate.dev/substrate/cmd/ateapi/internal/defaults"
 	"go.ate.dev/substrate/internal/resources"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 )
@@ -817,49 +818,69 @@ func TestValidateEgressPolicyRules(t *testing.T) {
 			field.Duplicate(httpRule.Child("effects", "replace_headers").Index(1).Child("header"), "authorization"),
 		},
 	}, {
-		name: "same header on different path prefixes",
+		name: "unknown scope on host-wide replacement",
 		mutate: func(p *ateapi.EgressPolicy) {
-			p.Rules[0].Http.Effects.ReplaceHeaders = append(
-				p.Rules[0].Http.Effects.ReplaceHeaders,
-				&ateapi.CredentialHeader{Header: "Authorization", Prefix: "Bearer ", PathPrefix: "/api/", CredentialUri: "ate-secret://example.com/provider/secret"},
-				&ateapi.CredentialHeader{Header: "authorization", PathPrefix: "/api/v4", CredentialUri: "ate-secret://example.com/provider/secret"},
-			)
+			p.Rules[0].Http.Effects.ReplaceHeaders[0].ProtoReflect().SetUnknown(protowire.AppendString(protowire.AppendTag(nil, 5, protowire.BytesType), "/api/"))
+		},
+		want: field.ErrorList{field.Forbidden(staticHeader, "unsupported credential header fields; use path_header_replacements to scope a replacement")},
+	}, {
+		name: "path effects",
+		mutate: func(p *ateapi.EgressPolicy) {
+			p.Rules[0].Http.Effects.PathHeaderReplacements = []*ateapi.HttpPathHeaderReplacements{
+				{PathPrefix: "/api/", ReplaceHeaders: p.Rules[0].Http.Effects.ReplaceHeaders},
+				{PathPrefix: "/api", ReplaceHeaders: p.Rules[0].Http.Effects.ReplaceHeaders},
+			}
 		},
 	}, {
-		name: "duplicate header and path prefix",
+		name: "only path effects",
 		mutate: func(p *ateapi.EgressPolicy) {
-			p.Rules[0].Http.Effects.ReplaceHeaders = append(
-				p.Rules[0].Http.Effects.ReplaceHeaders,
-				&ateapi.CredentialHeader{Header: "authorization", PathPrefix: "/api/", CredentialUri: "ate-secret://example.com/provider/secret"},
-				&ateapi.CredentialHeader{Header: "Authorization", PathPrefix: "/api/", CredentialUri: "ate-secret://example.com/provider/other"},
-			)
-		},
-		want: field.ErrorList{
-			field.Duplicate(httpRule.Child("effects", "replace_headers").Index(2).Child("path_prefix"), "/api/"),
+			p.Rules[0].Http.Effects = &ateapi.HttpRuleEffects{PathHeaderReplacements: []*ateapi.HttpPathHeaderReplacements{
+				{PathPrefix: "/backend-api/codex/", ReplaceHeaders: p.Rules[0].Http.Effects.ReplaceHeaders},
+			}}
 		},
 	}, {
-		name: "invalid path prefix",
+		name: "path effects with a duplicate prefix",
 		mutate: func(p *ateapi.EgressPolicy) {
-			p.Rules[0].Http.Effects.ReplaceHeaders[0].PathPrefix = "/api/../admin"
+			p.Rules[0].Http.Effects.PathHeaderReplacements = []*ateapi.HttpPathHeaderReplacements{
+				{PathPrefix: "/api/", ReplaceHeaders: p.Rules[0].Http.Effects.ReplaceHeaders},
+				{PathPrefix: "/api/", ReplaceHeaders: p.Rules[0].Http.Effects.ReplaceHeaders},
+			}
 		},
 		want: field.ErrorList{
-			field.Invalid(staticHeader.Child("path_prefix"), "/api/../admin", `must be printable ASCII without a query, a dot or empty segment, a backslash, or a percent-encoded ".", "/" or "\"`),
+			field.Duplicate(httpRule.Child("effects", "path_header_replacements").Index(1), nil),
 		},
 	}, {
-		name: "relative path prefix",
+		name: "path effects with a duplicate header",
 		mutate: func(p *ateapi.EgressPolicy) {
-			p.Rules[0].Http.Effects.ReplaceHeaders[0].PathPrefix = "api/"
+			p.Rules[0].Http.Effects.PathHeaderReplacements = []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/api/", ReplaceHeaders: []*ateapi.CredentialHeader{
+				{Header: "Authorization", CredentialUri: "ate-secret://example.com/provider/a"},
+				{Header: "authorization", CredentialUri: "ate-secret://example.com/provider/b"},
+			}}}
 		},
 		want: field.ErrorList{
-			field.Invalid(staticHeader.Child("path_prefix"), "api/", `must start with "/"`),
+			field.Duplicate(httpRule.Child("effects", "path_header_replacements").Index(0).Child("replace_headers").Index(1).Child("header"), "authorization"),
 		},
 	}, {
-		name: "path prefix too long",
+		name: "path effects without headers",
 		mutate: func(p *ateapi.EgressPolicy) {
-			p.Rules[0].Http.Effects.ReplaceHeaders[0].PathPrefix = "/" + strings.Repeat("a", 1024)
+			p.Rules[0].Http.Effects.PathHeaderReplacements = []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/api/"}}
 		},
 		want: field.ErrorList{
-			field.TooLong(staticHeader.Child("path_prefix"), "", 1024).WithOrigin("maxLength"),
+			field.Required(httpRule.Child("effects", "path_header_replacements").Index(0).Child("replace_headers"), ""),
+		},
+	}, {
+		name: "path effects with an invalid prefix",
+		mutate: func(p *ateapi.EgressPolicy) {
+			for _, prefix := range []string{"", "api/", "/api/../admin", "/api%2Fv4/"} {
+				p.Rules[0].Http.Effects.PathHeaderReplacements = append(p.Rules[0].Http.Effects.PathHeaderReplacements,
+					&ateapi.HttpPathHeaderReplacements{PathPrefix: prefix, ReplaceHeaders: p.Rules[0].Http.Effects.ReplaceHeaders})
+			}
+		},
+		want: field.ErrorList{
+			field.Required(httpRule.Child("effects", "path_header_replacements").Index(0).Child("path_prefix"), ""),
+			field.Invalid(httpRule.Child("effects", "path_header_replacements").Index(1).Child("path_prefix"), "api/", `must start with "/"`),
+			field.Invalid(httpRule.Child("effects", "path_header_replacements").Index(2).Child("path_prefix"), "/api/../admin", "must contain only slashes and URI unreserved characters"),
+			field.Invalid(httpRule.Child("effects", "path_header_replacements").Index(3).Child("path_prefix"), "/api%2Fv4/", "must contain only slashes and URI unreserved characters"),
 		},
 	}, {
 		name: "same header in later rule",

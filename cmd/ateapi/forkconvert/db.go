@@ -282,8 +282,8 @@ func checkMigrationLedger(ctx context.Context, tx pgx.Tx, schema string) error {
 	if err != nil {
 		return err
 	}
-	if !slices.Equal(versions, []int64{0, 1}) {
-		return fmt.Errorf("%s.schema_migrations holds versions %v, want [0 1]", schema, versions)
+	if !slices.Equal(versions, []int64{0, 1, 2}) {
+		return fmt.Errorf("%s.schema_migrations holds versions %v, want [0 1 2]", schema, versions)
 	}
 	var extra []string
 	rows, err = tx.Query(ctx, `SELECT table_name FROM information_schema.tables WHERE table_schema = $1 AND table_name IN ('fork_schema_migrations', 'goose_db_version') ORDER BY 1`, schema)

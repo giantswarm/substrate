@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.ate.dev/substrate/api/ateapi/v1"
 	"go.ate.dev/substrate/cmd/ateapi/forkconvert/internal/forkpb"
 	"google.golang.org/protobuf/proto"
 )
@@ -60,7 +61,7 @@ func testSource(t *testing.T) *Source {
 			row(t, "ate-golden", templateUID, golden.Metadata.Uid, golden),
 		},
 		EgressPolicies: []Row{
-			row(t, "team", "session", "e1", &forkpb.EgressPolicy{Metadata: &forkpb.ResourceMetadata{Atespace: "team", Name: "session", Uid: "e1", Version: 1}, Rules: []*forkpb.EgressRule{{Tcp: &forkpb.TCPRule{Hostnames: []string{"db"}, Ports: &forkpb.Ports{Numbers: []int32{5432}}}}}}),
+			row(t, "team", "session", "e1", &forkpb.EgressPolicy{Metadata: &forkpb.ResourceMetadata{Atespace: "team", Name: "session", Uid: "e1", Version: 1}, Rules: append([]*forkpb.EgressRule{{Tcp: &forkpb.TCPRule{Hostnames: []string{"db"}, Ports: &forkpb.Ports{Numbers: []int32{5432}}}}}, tmpl.DefaultEgressPolicy.Rules[1])}),
 			row(t, "ate-golden", templateUID, "e2", &forkpb.EgressPolicy{Metadata: &forkpb.ResourceMetadata{Atespace: "ate-golden", Name: templateUID, Uid: "e2", Version: 1}}),
 		},
 		OpenFGA: map[string]*Table{"tuple": {Columns: []string{"store"}, Rows: [][]any{{"s"}}}},
@@ -76,7 +77,12 @@ func TestBuild(t *testing.T) {
 	require.Equal(t, "release", p.Tags[0].Name)
 	require.Len(t, p.Actors, 2, "the golden actor is dropped")
 	require.Len(t, p.EgressPolicies, 1, "the golden actor's policy is dropped")
-	require.Equal(t, testSource(t).EgressPolicies[0].Proto, p.EgressPolicies[0].Proto, "egress policies are copied byte for byte")
+	var policy ateapi.EgressPolicy
+	require.NoError(t, proto.Unmarshal(p.EgressPolicies[0].Proto, &policy))
+	effects := policy.Rules[1].GetHttps().GetEffects()
+	require.Empty(t, effects.ReplaceHeaders)
+	require.Len(t, effects.PathHeaderReplacements, 1)
+	require.Equal(t, "/v1", effects.PathHeaderReplacements[0].PathPrefix)
 
 	layout := []ContainerMounts{{Name: "kagent", Mounts: []Mount{{Volume: "data", Path: "/data"}}}}
 	require.Equal(t, []SnapshotJob{

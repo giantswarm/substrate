@@ -25,6 +25,8 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"go.ate.dev/substrate/internal/egresspolicy"
+
 	"go.ate.dev/substrate/api/ateapi/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -419,6 +421,18 @@ func PrintAtespaceTo(out io.Writer, atespace *ateapi.Atespace, format string) er
 }
 
 func printProto(out io.Writer, msg proto.Message, format string) error {
+	switch value := msg.(type) {
+	case *ateapi.ListActorTemplatesResponse:
+		for _, template := range value.GetActorTemplates() {
+			if _, err := egresspolicy.UpgradePathHeaderReplacements(template); err != nil {
+				return err
+			}
+		}
+	default:
+		if _, err := egresspolicy.UpgradePathHeaderReplacements(msg); err != nil {
+			return err
+		}
+	}
 	m := protojson.MarshalOptions{}
 	b, err := m.Marshal(msg)
 	if err != nil {

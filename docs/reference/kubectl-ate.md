@@ -311,7 +311,7 @@ kubectl ate delete egress-policy <actor-name> -a <atespace> --uid <uid> --versio
 * `create` and `update` first ask ate-api for its egress-policy contract
   (`DescribeEgressPolicyContract`) and refuse a server that speaks another one, since it
   would store the rules with another meaning. A server without the RPC is accepted only
-  for a policy with no `tcp` rule and no `pathPrefix`, which it would drop.
+  for a policy with no `tcp` rule and no `pathHeaderReplacements`, which it would drop.
 
 #### `kubectl ate get egress-policy` output columns
 
