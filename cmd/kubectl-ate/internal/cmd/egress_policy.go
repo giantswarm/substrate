@@ -273,10 +273,8 @@ func egressPolicyCarriedField(policy *ateapi.EgressPolicy) string {
 		case rule.GetHttps() != nil:
 			effects = rule.GetHttps().GetEffects()
 		}
-		for j, header := range effects.GetReplaceHeaders() {
-			if header.GetPathPrefix() != "" {
-				return fmt.Sprintf("rules[%d].effects.replace_headers[%d].path_prefix", i, j)
-			}
+		if len(effects.GetPathHeaderReplacements()) != 0 {
+			return fmt.Sprintf("rules[%d].effects.path_header_replacements", i)
 		}
 	}
 	return ""

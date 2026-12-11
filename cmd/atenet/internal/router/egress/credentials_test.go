@@ -28,6 +28,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
 	"go.ate.dev/substrate/api/ateapi/v1"
@@ -150,6 +151,73 @@ func TestInjectionPicksProviderByName(t *testing.T) {
 	}
 	if uri := vault.got.GetUri(); uri != "ate-secret://vault/team/key" {
 		t.Errorf("vault provider got URI %q", uri)
+	}
+}
+
+func TestInjectionByRequestPath(t *testing.T) {
+	git := &ateapi.CredentialHeader{Header: "authorization", Prefix: "Basic ", CredentialUri: "ate-secret://k8s/default/git"}
+	api := &ateapi.CredentialHeader{Header: "authorization", Prefix: "Bearer ", CredentialUri: "ate-secret://k8s/default/api"}
+	scoped := &ateapi.HttpRuleEffects{PathHeaderReplacements: []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/api/", ReplaceHeaders: []*ateapi.CredentialHeader{api}}}}
+	withDefault := &ateapi.HttpRuleEffects{ReplaceHeaders: []*ateapi.CredentialHeader{git}, PathHeaderReplacements: scoped.PathHeaderReplacements}
+	legacy := proto.CloneOf(api)
+	legacy.ProtoReflect().SetUnknown(protowire.AppendString(protowire.AppendTag(nil, 5, protowire.BytesType), "/api/"))
+	for _, tc := range []struct {
+		name    string
+		effects *ateapi.HttpRuleEffects
+		path    string
+		wantURI string
+	}{
+		{"encoded GitLab file", scoped, "/api/v4/projects/group%2Frepo/repository/files/docs%2FREADME.md/raw", api.CredentialUri},
+		{"literal percent in GitLab file", scoped, "/api/v4/projects/1/repository/files/docs%252FREADME.md/raw", ""},
+		{"literal percent with rule-wide replacement", withDefault, "/api/v4/projects/1/repository/files/docs%252FREADME.md/raw", git.CredentialUri},
+		{"legacy API under the prefix", &ateapi.HttpRuleEffects{ReplaceHeaders: []*ateapi.CredentialHeader{legacy}}, "/api/v4/user", api.CredentialUri},
+		{"legacy API outside the prefix", &ateapi.HttpRuleEffects{ReplaceHeaders: []*ateapi.CredentialHeader{legacy}}, "/repo", ""},
+		{"under the prefix", &ateapi.HttpRuleEffects{
+			ReplaceHeaders:         []*ateapi.CredentialHeader{git},
+			PathHeaderReplacements: []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/api/", ReplaceHeaders: []*ateapi.CredentialHeader{api}}},
+		}, "/api/v4/user", "ate-secret://k8s/default/api"},
+		{"outside the prefix", &ateapi.HttpRuleEffects{
+			ReplaceHeaders:         []*ateapi.CredentialHeader{git},
+			PathHeaderReplacements: []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/api/", ReplaceHeaders: []*ateapi.CredentialHeader{api}}},
+		}, "/group/repo.git/info/refs", "ate-secret://k8s/default/git"},
+		{"outside the only prefix", &ateapi.HttpRuleEffects{
+			PathHeaderReplacements: []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/api/", ReplaceHeaders: []*ateapi.CredentialHeader{api}}},
+		}, "/api/../admin", ""},
+	} {
+		for _, leg := range requestLegs {
+			t.Run(tc.name+"/"+leg, func(t *testing.T) {
+				policy := replaceHeadersPolicy(leg)
+				for _, rule := range policy.GetRules() {
+					if rule.GetHttp() != nil {
+						rule.GetHttp().Effects = tc.effects
+					} else {
+						rule.GetHttps().Effects = tc.effects
+					}
+				}
+				provider := &fakeProvider{resp: bearerTokenResponse("s3cr3t")}
+				h := injectionHandlerFor(policy, provider, injectionProviderName)
+
+				md := withAuthorization(innerMetadata(leg, "GET", "api.example.com", nil))
+				md.Path = tc.path
+				res, err := h.HandleRequestHeaders(t.Context(), md)
+				if err != nil {
+					t.Fatalf("HandleRequestHeaders: %v", err)
+				}
+				setHeaders := res.Response.GetResponse().GetHeaderMutation().GetSetHeaders()
+				if tc.wantURI == "" {
+					if len(setHeaders) != 0 || provider.got != nil {
+						t.Errorf("got %d header mutations and provider request %v, want none", len(setHeaders), provider.got)
+					}
+					return
+				}
+				if len(setHeaders) != 1 {
+					t.Fatalf("got %d header mutations, want 1", len(setHeaders))
+				}
+				if got := provider.got.GetUri(); got != tc.wantURI {
+					t.Errorf("provider URI = %q, want %q", got, tc.wantURI)
+				}
+			})
+		}
 	}
 }
 

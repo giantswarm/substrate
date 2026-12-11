@@ -60,14 +60,14 @@ func applyMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 	if err != nil {
 		return fmt.Errorf("open embedded PostgreSQL migrations: %w", err)
 	}
-	provider, err := openMigrationProvider(ctx, pool, migrations)
+	provider, err := openMigrationProvider(ctx, pool, migrations, goose.NewGoMigration(2, &goose.GoFunc{RunTx: migrateCredentialPaths}, nil))
 	if err != nil {
 		return err
 	}
 	return errors.Join(migrateToLatest(ctx, provider), provider.Close())
 }
 
-func openMigrationProvider(ctx context.Context, pool *pgxpool.Pool, migrations fs.FS) (*goose.Provider, error) {
+func openMigrationProvider(ctx context.Context, pool *pgxpool.Pool, migrations fs.FS, goMigrations ...*goose.Migration) (*goose.Provider, error) {
 	lockID, err := migrationLockID(ctx, pool)
 	if err != nil {
 		return nil, err
@@ -84,6 +84,7 @@ func openMigrationProvider(ctx context.Context, pool *pgxpool.Pool, migrations f
 		goose.DialectPostgres,
 		db,
 		migrations,
+		goose.WithGoMigrations(goMigrations...),
 		goose.WithTableName(migrationTableName),
 		goose.WithSessionLocker(locker),
 	)

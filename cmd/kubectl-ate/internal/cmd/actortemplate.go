@@ -120,6 +120,13 @@ Actor templates are immutable: there is no update; delete and recreate to change
 		}
 		defer apiClient.Close()
 
+		policy := &ateapi.EgressPolicy{Rules: template.GetGoldenEgressPolicy().GetRules()}
+		if egressPolicyCarriedField(policy) != "" {
+			ref := &ateapi.ObjectRef{Atespace: template.GetMetadata().GetAtespace(), Name: template.GetMetadata().GetName()}
+			if err := checkEgressPolicyContract(ctx, apiClient, "create a template containing", ref, policy); err != nil {
+				return err
+			}
+		}
 		resp, err := apiClient.CreateActorTemplate(ctx, &ateapi.CreateActorTemplateRequest{ActorTemplate: template})
 		if err != nil {
 			return fmt.Errorf("failed to create actor template: %w", err)
