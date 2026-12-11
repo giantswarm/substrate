@@ -1163,8 +1163,7 @@ func TestCheckEgressPolicyContract(t *testing.T) {
 		Hostnames: []string{"git.example.com"},
 		Effects: &ateapi.HttpRuleEffects{ReplaceHeaders: []*ateapi.CredentialHeader{
 			{Header: "Authorization", CredentialUri: "ate-secret://k8s.io/a/b"},
-			{Header: "Authorization", PathPrefix: "/api/", CredentialUri: "ate-secret://k8s.io/a/c"},
-		}},
+		}, PathHeaderReplacements: []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/api/", ReplaceHeaders: []*ateapi.CredentialHeader{{Header: "Authorization", CredentialUri: "ate-secret://k8s.io/a/c"}}}}},
 	}}}}
 	tcp := &ateapi.EgressPolicy{Rules: []*ateapi.EgressRule{{Tcp: &ateapi.TcpRule{
 		Hostnames: []string{"git.example.com"},
@@ -1180,7 +1179,7 @@ func TestCheckEgressPolicyContract(t *testing.T) {
 		{name: "same contract", policy: tcp},
 		{name: "other contract", reader: fakeContractReader{version: "v1.0.1"}, policy: plain, wantErr: `speaks egress-policy contract "v1.0.1"`},
 		{name: "no contract, plain policy", reader: fakeContractReader{err: unimplemented}, policy: plain},
-		{name: "no contract, path prefix", reader: fakeContractReader{err: unimplemented}, policy: prefixed, wantErr: "rules[0].effects.replace_headers[1].path_prefix"},
+		{name: "no contract, path prefix", reader: fakeContractReader{err: unimplemented}, policy: prefixed, wantErr: "rules[0].effects.path_header_replacements"},
 		{name: "no contract, tcp", reader: fakeContractReader{err: unimplemented}, policy: tcp, wantErr: "rules[0].tcp"},
 		{name: "read fails", reader: fakeContractReader{err: status.Error(codes.Unavailable, "down")}, policy: plain, wantErr: "failed to read the egress-policy contract"},
 	} {

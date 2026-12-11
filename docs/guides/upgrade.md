@@ -334,8 +334,9 @@ What changes for consumers in the same rollout:
 
 - the API is `substrate.ateapi.v1` and `substrate.credprovider.v1` (Go module `go.ate.dev/substrate`); kagent, the
   agentgateway line, muster's credential provider and every proto consumer move together;
-- the line's carried fields keep their meaning at their numbers: `CredentialHeader.path_prefix` (5), `EgressRule.tcp`
-  (4), `FencingToken` on Suspend and Resume (10001), existing volumes (10001/10002); PauseActor is gone;
+- Install a gateway containing giantswarm/agentgateway-upstream#156 before switching the policy writer. The converter moves scoped headers on actors and template defaults into `pathHeaderReplacements`. Schema migration 2 converts those rows on existing 2.x databases. Complete the control plane upgrade before editing policies.
+- GitLab paths containing `%2F` continue to receive a matching scoped credential. Paths containing `%252F` use the rule-wide replacement, or keep the placeholder when there is none. Verify clients that require a literal `%2F` in a ref or filename against their GitLab endpoint before upgrading.
+- The line carries `EgressRule.tcp` (4), fencing tokens on suspend and resume (10001), and existing volumes (10001/10002). PauseActor is gone;
 - WorkerPool, SandboxConfig and CSIDriverConfig are `ate.dev/v1` only, the worker image is `ateworker-gvisor`;
 - the chart deploys no PostgreSQL and no pod-certificate controller (`charts/substrate-podcert`), and values moved:
   `atelet.registryCredentialSecrets`, `atelet.priorityClassName`, `ateApi.*` (was `ateApiServer.*`),

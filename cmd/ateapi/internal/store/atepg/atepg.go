@@ -30,6 +30,9 @@ import (
 	"sync"
 	"time"
 
+	"go.ate.dev/substrate/cmd/ateapi/internal/storedproto"
+	"go.ate.dev/substrate/internal/egresspolicy"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -389,8 +392,19 @@ type querier interface {
 // It also backfills defaults to make all resources are properly defaulted, even
 // the ones stored before a field with defaults was introduced.
 func unmarshalStored(b []byte, m proto.Message) error {
-	if err := (proto.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(b, m); err != nil {
-		return err
+	switch m.(type) {
+	case *ateapi.ActorTemplate, *ateapi.EgressPolicy:
+		if err := proto.Unmarshal(b, m); err != nil {
+			return err
+		}
+		if _, err := egresspolicy.UpgradePathHeaderReplacements(m); err != nil {
+			return err
+		}
+		storedproto.DiscardUnknown(m.ProtoReflect())
+	default:
+		if err := (proto.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(b, m); err != nil {
+			return err
+		}
 	}
 	defaults.Apply(m)
 	return nil

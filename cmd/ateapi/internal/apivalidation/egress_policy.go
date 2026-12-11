@@ -240,32 +240,42 @@ func ValidateCustom_TcpRule_Cidrs(_ context.Context, _ operation.Operation, p *f
 
 func ValidateCustom_HttpRuleEffects(_ context.Context, _ operation.Operation, p *field.Path, effects, _ *ateapi.HttpRuleEffects) field.ErrorList {
 	var errs field.ErrorList
-	if len(effects.GetReplaceHeaders()) == 0 {
+	if len(effects.GetReplaceHeaders()) == 0 && len(effects.GetPathHeaderReplacements()) == 0 {
 		errs = append(errs, field.Required(p, "at least one effect must be specified"))
 	}
 	return errs
 }
 
 func ValidateCustom_HttpRuleEffects_ReplaceHeaders(_ context.Context, _ operation.Operation, p *field.Path, injections, _ []*ateapi.CredentialHeader) field.ErrorList {
-	type key struct {
-		header     string
-		pathPrefix string
+	return validateUniqueHeaders(p, injections)
+}
+
+func ValidateCustom_HttpPathHeaderReplacements_ReplaceHeaders(_ context.Context, _ operation.Operation, p *field.Path, injections, _ []*ateapi.CredentialHeader) field.ErrorList {
+	return validateUniqueHeaders(p, injections)
+}
+
+func ValidateCustom_HttpPathHeaderReplacements_PathPrefix(_ context.Context, _ operation.Operation, p *field.Path, prefix, _ *string) field.ErrorList {
+	if err := egresspolicy.ValidatePathPrefixFormat(*prefix); err != nil {
+		return field.ErrorList{field.Invalid(p, *prefix, err.Error())}
 	}
+	return nil
+}
+
+func validateUniqueHeaders(p *field.Path, injections []*ateapi.CredentialHeader) field.ErrorList {
 	var errs field.ErrorList
-	seen := map[key]bool{}
+	seenHeaders := map[string]bool{}
 	for i, inj := range injections {
 		if inj == nil {
 			continue // handled by DV
 		}
-		k := key{strings.ToLower(inj.Header), inj.PathPrefix}
-		switch {
-		case !seen[k]:
-			seen[k] = true
-		case inj.PathPrefix == "":
-			errs = append(errs, field.Duplicate(p.Index(i).Child("header"), inj.Header))
-		default:
-			errs = append(errs, field.Duplicate(p.Index(i).Child("path_prefix"), inj.PathPrefix))
+		if len(inj.ProtoReflect().GetUnknown()) != 0 {
+			errs = append(errs, field.Forbidden(p.Index(i), "unsupported credential header fields; use path_header_replacements to scope a replacement"))
 		}
+		norm := strings.ToLower(inj.Header)
+		if seenHeaders[norm] {
+			errs = append(errs, field.Duplicate(p.Index(i).Child("header"), inj.Header))
+		}
+		seenHeaders[norm] = true
 	}
 	return errs
 }
@@ -306,16 +316,6 @@ func ValidateCustom_CredentialHeader_Prefix(_ context.Context, _ operation.Opera
 		return field.ErrorList{
 			field.Invalid(p, *prefix, "must be a valid HTTP field value prefix"),
 		}
-	}
-	return nil
-}
-
-func ValidateCustom_CredentialHeader_PathPrefix(_ context.Context, _ operation.Operation, p *field.Path, prefix, _ *string) field.ErrorList {
-	if *prefix == "" {
-		return nil
-	}
-	if err := egresspolicy.ValidatePathPrefix(*prefix); err != nil {
-		return field.ErrorList{field.Invalid(p, *prefix, err.Error())}
 	}
 	return nil
 }

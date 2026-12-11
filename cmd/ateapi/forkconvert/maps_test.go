@@ -117,7 +117,7 @@ func TestConvertActorTemplate(t *testing.T) {
 		GoldenEgressPolicy: &ateapi.EgressPolicyTemplate{Rules: []*ateapi.EgressRule{{
 			Tcp: &ateapi.TcpRule{Hostnames: []string{"db.example"}, Ports: &ateapi.Ports{Numbers: []int32{5432}}},
 		}, {
-			Https: &ateapi.HttpsRule{Hostnames: []string{"api.example"}, Effects: &ateapi.HttpRuleEffects{ReplaceHeaders: []*ateapi.CredentialHeader{{Header: "Authorization", CredentialUri: "secret://x", PathPrefix: "/v1"}}}},
+			Https: &ateapi.HttpsRule{Hostnames: []string{"api.example"}, Effects: &ateapi.HttpRuleEffects{PathHeaderReplacements: []*ateapi.HttpPathHeaderReplacements{{PathPrefix: "/v1", ReplaceHeaders: []*ateapi.CredentialHeader{{Header: "Authorization", CredentialUri: "secret://x"}}}}}},
 		}}},
 	}
 	requireProtoEqual(t, want, got)
@@ -321,7 +321,12 @@ func TestSameBytes(t *testing.T) {
 			Http: &forkpb.HTTPRule{Hostnames: []string{"h"}, Effects: &forkpb.HttpRuleEffects{ReplaceHeaders: []*forkpb.CredentialHeader{{Header: "X", PathPrefix: "/p", ActorJwt: &forkpb.ActorJWTSource{Audiences: []string{"a"}}}}}},
 		}},
 	}
-	require.NoError(t, sameBytes(mustMarshal(t, policy), &forkpb.EgressPolicy{}, &ateapi.EgressPolicy{}))
+	target, err := recodeAs(policy, &ateapi.EgressPolicy{})
+	require.NoError(t, err)
+	effects := target.Rules[0].Http.Effects
+	require.Empty(t, effects.ReplaceHeaders)
+	require.Equal(t, "/p", effects.PathHeaderReplacements[0].PathPrefix)
+	require.Equal(t, []string{"a"}, effects.PathHeaderReplacements[0].ReplaceHeaders[0].ActorJwt.Audiences)
 
 	tmpl := mustMarshal(t, &forkpb.ActorTemplate{SandboxConfig: &forkpb.SandboxConfig{ConfigName: "x"}})
 	require.ErrorContains(t, sameBytes(tmpl, &forkpb.ActorTemplate{}, &ateapi.ActorTemplate{}), "does not declare")

@@ -141,6 +141,9 @@ func (c *policyCache) fetch(ctx context.Context, ref resources.ActorRef) (*egres
 	var policy *egresspolicy.Policy
 	switch {
 	case err == nil:
+		if _, err := egresspolicy.UpgradePathHeaderReplacements(resp); err != nil {
+			return nil, fmt.Errorf("reading credential scopes for %s: %w", ref, err)
+		}
 		var compileErrs []error
 		policy, compileErrs = egresspolicy.Compile(resp)
 		// ateapi accepted these and this gateway cannot match them. Log once
