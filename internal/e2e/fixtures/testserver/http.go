@@ -67,7 +67,7 @@ func newHTTPHandler(body, authorizationFile string) http.Handler {
 	if authorizationFile != "" {
 		mux.HandleFunc("/credential", credentialHandler(authorizationFile))
 	}
-	mux.HandleFunc("/echoheaders", func(w http.ResponseWriter, r *http.Request) {
+	echoHeaders := func(w http.ResponseWriter, r *http.Request) {
 		echoed := echoedHeaders{Headers: make(map[string]string, len(r.Header))}
 		for name, values := range r.Header {
 			echoed.Headers[name] = strings.Join(values, ",")
@@ -76,7 +76,9 @@ func newHTTPHandler(body, authorizationFile string) http.Handler {
 		if err := json.NewEncoder(w).Encode(echoed); err != nil {
 			log.Printf("testserver http: encoding /echoheaders response: %v", err)
 		}
-	})
+	}
+	mux.HandleFunc("/echoheaders", echoHeaders)
+	mux.HandleFunc("/echoheaders/", echoHeaders)
 	mux.HandleFunc("POST /fetch", func(w http.ResponseWriter, r *http.Request) {
 		if _, err := io.Copy(io.Discard, r.Body); err != nil {
 			http.Error(w, fmt.Sprintf("reading request body: %v", err), http.StatusBadRequest)

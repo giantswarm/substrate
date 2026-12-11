@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"strings"
 
+	"go.ate.dev/substrate/internal/egresspolicy"
+
 	ateapi "go.ate.dev/substrate/api/ateapi/v1"
 	"go.ate.dev/substrate/cmd/ateapi/forkconvert/internal/forkpb"
 	"go.ate.dev/substrate/internal/resources"
@@ -46,6 +48,9 @@ func recode(src, dst proto.Message) error {
 		return err
 	}
 	if err := proto.Unmarshal(b, dst); err != nil {
+		return err
+	}
+	if _, err := egresspolicy.UpgradePathHeaderReplacements(dst); err != nil {
 		return err
 	}
 	if hasUnknown(dst.ProtoReflect()) {

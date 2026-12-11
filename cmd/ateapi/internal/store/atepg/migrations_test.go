@@ -157,8 +157,8 @@ func TestMigrationsConcurrentStartup(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM "concurrent-startup".schema_migrations WHERE version_id > 0 AND is_applied`).Scan(&applied); err != nil {
 		t.Fatalf("reading applied migrations: %v", err)
 	}
-	if applied != len(want) {
-		t.Fatalf("applied migration rows = %d, want %d", applied, len(want))
+	if applied != len(want)+1 {
+		t.Fatalf("applied migration rows = %d, want %d", applied, len(want)+1)
 	}
 }
 

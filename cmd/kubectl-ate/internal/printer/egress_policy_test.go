@@ -19,6 +19,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/encoding/protowire"
+
 	"github.com/google/go-cmp/cmp"
 	"go.ate.dev/substrate/api/ateapi/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -146,4 +150,18 @@ team-a     c2      0       1         30s
 			}
 		})
 	}
+}
+
+func TestExportLegacyScopedCredential(t *testing.T) {
+	header := &ateapi.CredentialHeader{Header: "Authorization", CredentialUri: "ate-secret://fixture/p/scoped"}
+	header.ProtoReflect().SetUnknown(protowire.AppendString(protowire.AppendTag(nil, 5, protowire.BytesType), "/api/"))
+	policy := &ateapi.EgressPolicy{Rules: []*ateapi.EgressRule{{Https: &ateapi.HttpsRule{Effects: &ateapi.HttpRuleEffects{ReplaceHeaders: []*ateapi.CredentialHeader{header}}}}}}
+	var out bytes.Buffer
+	require.NoError(t, PrintEgressPolicyTo(&out, "actor", policy, "json"))
+	exported := new(ateapi.EgressPolicy)
+	require.NoError(t, protojson.Unmarshal(out.Bytes(), exported))
+	effects := exported.Rules[0].Https.Effects
+	require.Empty(t, effects.ReplaceHeaders)
+	require.Len(t, effects.PathHeaderReplacements, 1)
+	require.Equal(t, "/api/", effects.PathHeaderReplacements[0].PathPrefix)
 }

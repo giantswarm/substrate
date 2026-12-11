@@ -113,43 +113,43 @@ cluster admin grants its atespace access to the `ns1` namespace.
 * `prefix` is prepended verbatim to the credential — include the separator,
   e.g. `"Bearer "` with the trailing space.
 * `credentialUri` names the credential; see [Credential URIs](#credential-uris).
-* `pathPrefix`, optional, scopes the entry to the requests under a path; see
-  [Credentials per path](#credentials-per-path).
-
 ### Credentials per path
 
-One host can serve paths that take different credentials, for example a Git
-server that takes `Basic` for Git over HTTPS and `Bearer` for its REST API
-under `/api/`. A header can then appear more than once, each entry with its
-own `pathPrefix`:
+`pathHeaderReplacements` replaces headers only on the requests whose path lies under a
+prefix. Use it when one host takes different credentials on different paths,
+or when a credential must not reach the rest of its host:
 
 ```yaml
-rules:
-- https:
-    hostnames: ["git.example.com"]
-    effects:
-      replaceHeaders:
-      - header: Authorization
-        prefix: "Basic "
-        credentialUri: ate-secret://k8s.io/default/ns1/git-basic/auth
-      - header: Authorization
-        pathPrefix: /api/
-        prefix: "Bearer "
-        credentialUri: ate-secret://k8s.io/default/ns1/git-token/token
+effects:
+  replaceHeaders:
+  - header: Authorization
+    prefix: "Basic "
+    credentialUri: ate-secret://k8s.io/default/ns1/gitlab/basic
+  pathHeaderReplacements:
+  - pathPrefix: /api/
+    replaceHeaders:
+    - header: Authorization
+      prefix: "Bearer "
+      credentialUri: ate-secret://k8s.io/default/ns1/gitlab/token
 ```
 
-For each header, the entry with the longest `pathPrefix` that matches the
-request path applies, and the entry without a `pathPrefix` otherwise; when no
-entry applies, the header is forwarded unchanged. A prefix matches the path
-without its query at a segment boundary: `/api` matches `/api` and `/api/v4`
-but not `/apis`, and `/api/` matches `/api/v4` but not `/api`. A request path
-with a dot segment (`/api/../x`), an empty segment, a backslash, or a
-percent-encoded `.` or `\` matches no prefix, since an origin may resolve it
-outside the prefix it starts with. A percent-encoded `/` is accepted when the
-path has no dot or empty segment either way it is read. Two entries for one
-header and one `pathPrefix` are rejected at admission. The gateway that
-applies `pathPrefix` must support it: an agentgateway build without it
-ignores the field and applies every entry to every path.
+For each header, the entry with the longest matching `pathPrefix` applies,
+and `replaceHeaders` applies where no prefix matches. With no `replaceHeaders`
+entry for the header, a request outside every prefix keeps its placeholder. To
+keep a credential on one part of a host, put it only in `pathHeaderReplacements`.
+
+A prefix matches the path without its query, byte for byte, at a segment
+boundary: `/api` matches `/api` and `/api/v4` but not `/apis`. A request path
+with a dot segment, two slashes in a row, a backslash, or a percent-encoded `.`
+or `\` matches no prefix, because an origin may resolve it outside the prefix.
+The gateway matches an encoded slash (`%2F`) as written and checks that the
+path also has valid segments after one decode. GitLab project, file, branch,
+and tag names can contain these encoded slashes. A path containing `%252F`
+receives only the rule-wide replacement for the header, if configured.
+Otherwise the request keeps its placeholder.
+
+A gateway older than `pathHeaderReplacements` ignores it. Requests then get only the
+`replaceHeaders` entries.
 
 ### Credential URIs
 

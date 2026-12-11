@@ -147,10 +147,26 @@ func Build(src *Source) *Plan {
 			policies = append(policies, r)
 		}
 	}
-	b.copyRows("actor_egress_policies", policies, &p.EgressPolicies, &forkpb.EgressPolicy{}, &ateapi.EgressPolicy{})
+	for _, r := range policies {
+		var source forkpb.EgressPolicy
+		if err := proto.Unmarshal(r.Proto, &source); err != nil {
+			p.refuse("actor_egress_policies %s: %v", r.key(), err)
+			continue
+		}
+		if hasUnknown(source.ProtoReflect()) {
+			p.refuse("actor_egress_policies %s: unknown source fields", r.key())
+			continue
+		}
+		target, err := recodeAs(&source, &ateapi.EgressPolicy{})
+		if err != nil {
+			p.refuse("actor_egress_policies %s: %v", r.key(), err)
+			continue
+		}
+		p.EgressPolicies = append(p.EgressPolicies, b.row(r, target))
+	}
+	p.Counts = append(p.Counts, TableCount{Table: "actor_egress_policies", Source: len(src.EgressPolicies), Target: len(p.EgressPolicies)})
 	if n := len(src.EgressPolicies) - len(policies); n > 0 {
 		p.note("actor_egress_policies: %d rows of dropped golden actors not converted", n)
-		p.Counts[len(p.Counts)-1].Source = len(src.EgressPolicies)
 	}
 	for _, name := range openFGATables {
 		n := 0
