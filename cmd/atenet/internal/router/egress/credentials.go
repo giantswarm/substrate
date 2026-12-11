@@ -81,9 +81,9 @@ func mapActorJWTError(err error) error {
 // Any failure to produce a credential the request needs denies it, including
 // having no provider configured for a credential_uri entry. Actor JWTs need no
 // provider.
-func (h *Handler) applyEffects(ctx context.Context, ref resources.ActorRef, dest egresspolicy.Destination, headers map[string]string, effects *ateapi.HttpRuleEffects) ([]*corev3.HeaderValueOption, error) {
+func (h *Handler) applyEffects(ctx context.Context, ref resources.ActorRef, dest egresspolicy.Destination, path string, headers map[string]string, effects *ateapi.HttpRuleEffects) ([]*corev3.HeaderValueOption, error) {
 	var injections []*ateapi.CredentialHeader
-	for _, inj := range effects.GetReplaceHeaders() {
+	for _, inj := range egresspolicy.HeaderReplacementsForRequest(effects, path) {
 		if _, ok := headers[strings.ToLower(inj.GetHeader())]; ok {
 			injections = append(injections, inj)
 		}

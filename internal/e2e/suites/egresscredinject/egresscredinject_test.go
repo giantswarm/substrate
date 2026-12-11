@@ -70,6 +70,8 @@ const placeholder = "Bearer actor-placeholder"
 // The echo rules also replace actorJWTHeader with an actor JWT for
 // actorJWTAudience.
 const (
+	scopedHeader     = "X-Scoped-Token"
+	scopedPathPrefix = "/echoheaders/scoped/"
 	actorJWTHeader   = "X-Actor-Token"
 	actorJWTAudience = "https://egresscredinject.invalid"
 	actorJWTLifetime = 600
@@ -163,6 +165,21 @@ func TestActorEgressCredentialInjection(t *testing.T) {
 				t.Errorf("upstream received Authorization %q, want the injected %q", got, wantHeader)
 			}
 			checkActorJWT(t, replaced[actorJWTHeader], actor.GetMetadata())
+
+			scopedRequest := []string{"header=" + url.QueryEscape(scopedHeader+":"+placeholder)}
+			for _, tc := range []struct{ path, want string }{
+				{"docs%2FREADME.md", wantHeader},
+				{"docs%252FREADME.md", placeholder},
+			} {
+				inside := assertEchoedHeaders(t, tc.path, fetchEcho(t, ctx, rc, id, leg.scheme+"://"+echoHost+scopedPathPrefix+tc.path, scopedRequest))
+				if inside[scopedHeader] != tc.want {
+					t.Errorf("unexpected scoped header for %s", tc.path)
+				}
+			}
+			outside := assertEchoedHeaders(t, "outside credential scope", fetchEcho(t, ctx, rc, id, origin, scopedRequest))
+			if outside[scopedHeader] != placeholder {
+				t.Error("gateway replaced the placeholder outside its prefix")
+			}
 
 			// No header is added when the actor did not send one.
 			unasked := assertEchoedHeaders(t, "fetch without the headers", fetchEcho(t, ctx, rc, id, origin, nil))
@@ -389,6 +406,9 @@ func createAndResumeActor(t *testing.T, ctx context.Context, clients *e2e.Client
 	echoHTTPSRule.Https.Effects.ReplaceHeaders = append(echoHTTPSRule.Https.Effects.ReplaceHeaders, actorJWTInjection())
 	echoHTTPRule := e2e.EgressInjectHeaderHTTP("Authorization", "Bearer ", e2e.CredentialInjectionURI, echoHost, echoHost+".cluster.local")
 	echoHTTPRule.Http.Effects.ReplaceHeaders = append(echoHTTPRule.Http.Effects.ReplaceHeaders, actorJWTInjection())
+	for _, effects := range []*ateapi.HttpRuleEffects{echoHTTPSRule.Https.Effects, echoHTTPRule.Http.Effects} {
+		effects.PathHeaderReplacements = []*ateapi.HttpPathHeaderReplacements{{PathPrefix: scopedPathPrefix, ReplaceHeaders: []*ateapi.CredentialHeader{{Header: scopedHeader, Prefix: "Bearer ", CredentialUri: e2e.CredentialInjectionURI}}}}
+	}
 	rules := []*ateapi.EgressRule{echoHTTPSRule, echoHTTPRule}
 	for _, credential := range []struct {
 		host string

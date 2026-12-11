@@ -5,19 +5,20 @@ theme: credential-injection
 category: feature
 status: carried
 commits:
+  - "feat(egress): replace credential headers by request path prefix"
   - 'feat(egress): scope a credential header to a request path prefix'
 upstream:
   outcome: fork-only
-  refs: [agent-substrate/substrate#2515, agent-substrate/substrate#2541]
-  exit: "agent-substrate/substrate#2541 accepts field 5, then one agentgateway/agentgateway PR (D4); the line keeps the field until a pin carries it"
+  refs: [agent-substrate/substrate#4493, agent-substrate/substrate#2515, agent-substrate/substrate#2541]
+  exit: "Release pins contain the scoped effects list from agent-substrate/substrate#4493 and a gateway that enforces it."
 depends_on: [ate-api-reports-egress-policy-contract-kubectl, giantswarm/agentgateway-upstream:substrate-egress-applies-credential-header-by-request-path-prefix]
-verified: 2026-11-27
+verified: 2026-12-11
 ---
 # The egress gateway scopes a credential header to a request path prefix
 
 ## Change
 
-`CredentialHeader` gains an optional `path_prefix` (field 5); `replace_headers` takes a header name once per prefix (list map key `header` plus `path_prefix`). For each header the gateway applies the entry with the longest prefix the request path is under, the entry without a prefix otherwise (`egresspolicy.ReplaceHeadersFor`, called from `applyEffects` in `cmd/atenet/internal/router/egress/credentials.go`, the Envoy dataplane's ext_proc; agentgateway's Substrate egress makes the same choice in its own `apply_effects` from the agentgateway line's 2.3.5 on, [giantswarm/agentgateway-upstream#62](https://github.com/giantswarm/agentgateway-upstream/issues/62)). A prefix matches the path without its query at a segment boundary; a path with a dot or empty segment, a backslash, or a percent-encoded `.`, `/` or `\` matches no prefix and gets only the host-wide entry. Admission refuses two entries for one header (case-insensitive) and prefix, and a prefix in any of those forms or over 1024 bytes. The line's egress policy contract (`ateapipb.EgressPolicyContractVersion`) reads `v0.4.0-alpha1+path-prefix` in a fork-only commit of this pull request, so a kubectl-ate refuses an ate-api of the other shape before it writes. A policy without prefixes reads back and applies as before; `tls_passthrough` rules carry no effects. Unit tests in `internal/egresspolicy`, the gateway and `apivalidation`, the escape cases of a `/backend-api/codex/` prefix among them (dot segments, `%2e`, `%2f` and `%5c` in either case, doubled slashes, `..;`, backslashes; with and without a host-wide entry, and never fetching the scoped credential); the `egresscredinject` e2e binds `Basic` host-wide and `Bearer` under one prefix on one host and proves the refused duplicate leaves the stored policy unchanged.
+The API writes scoped replacements in `HttpRuleEffects.path_header_replacements`. Host-wide defaults are explicit entries in `replace_headers`. The converter groups existing 1.x credential headers by path, and the database migration does the same for stored v1.0.1 policies and template defaults. The gateway must support the new list before rollout. [Upstream proposal](https://github.com/agent-substrate/substrate/pull/4493) and [gateway reader](https://github.com/giantswarm/agentgateway-upstream/pull/156).
 
 ## Reason
 
@@ -25,7 +26,7 @@ One host can take different credentials on different paths: a Git server takes `
 
 ## Re-pin
 
-`path_prefix` is field 5 of `CredentialHeader`, a number upstream has not assigned. While upstream does not carry the field, every re-pin checks the new pin's `CredentialHeader` in `pkg/proto/ateapipb/ateapi.proto`. If upstream gave field 5 (or the name `path_prefix`) another meaning, the replay stops, and the line moves its field to a free number with an automatic migration of stored policies before the re-pin lands: a stored policy with a prefix must read back with the same meaning. If upstream adopts the field as proposed, the re-pin drops this commit and the contract suffix `+path-prefix` with it.
+`path_header_replacements` is field 10001 of `HttpRuleEffects`, in the fork range, so no upstream field can collide with it while agent-substrate/substrate#2541 settles the shape (the maintainers asked for the use cases and suggested a rule-level form). If upstream adopts a shape, the re-pin converts stored policies to it and this commit drops with the contract suffix `+path-header-replacements`.
 
 ## History
 

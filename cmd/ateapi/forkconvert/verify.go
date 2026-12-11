@@ -142,6 +142,17 @@ func externalVolumeKey(name, id, typ string, ctx map[string]string) string {
 	return strings.Join([]string{name, id, typ, b.String()}, "|")
 }
 
+func convertedPolicy(message proto.Message) *ateapi.EgressPolicyTemplate {
+	switch value := message.(type) {
+	case *ateapi.ActorTemplate:
+		return value.GetGoldenEgressPolicy()
+	case *ateapi.EgressPolicy:
+		return &ateapi.EgressPolicyTemplate{Rules: value.GetRules()}
+	default:
+		panic("unsupported policy container")
+	}
+}
+
 // Verify compares the 1.x schema with the converted one: row counts per
 // table, the migration ledger, and per actor a hash of what the conversion
 // preserves. It writes hashes and counts to w, never a stored value, and
@@ -188,7 +199,28 @@ func Verify(ctx context.Context, src *pgxpool.Pool, srcSchema string, dst *pgxpo
 	if ledgerErr != nil {
 		fail("ledger: %v", ledgerErr)
 	} else {
-		fmt.Fprintf(w, "ledger %s.schema_migrations [0 1] ok\n", dstSchema)
+		fmt.Fprintf(w, "ledger %s.schema_migrations [0 1 2] ok\n", dstSchema)
+	}
+
+	for _, table := range []struct {
+		name      string
+		want, got []Row
+		message   proto.Message
+	}{
+		{"actor_egress_policies", plan.EgressPolicies, target.EgressPolicies, &ateapi.EgressPolicy{}},
+		{"actor_templates", plan.ActorTemplates, target.ActorTemplates, &ateapi.ActorTemplate{}},
+	} {
+		byKey := map[string]Row{}
+		for _, row := range table.got {
+			byKey[row.key()] = row
+		}
+		for _, row := range table.want {
+			actual, ok := byKey[row.key()]
+			expected := table.message.ProtoReflect().New().Interface()
+			if !ok || proto.Unmarshal(row.Proto, expected) != nil || proto.Unmarshal(actual.Proto, table.message) != nil || !proto.Equal(convertedPolicy(expected), convertedPolicy(table.message)) {
+				fail("%s %s: converted egress policy differs", table.name, row.key())
+			}
+		}
 	}
 
 	converted := map[string][]byte{}

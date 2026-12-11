@@ -16,6 +16,7 @@ package forkconvert
 
 import (
 	"go.ate.dev/substrate/cmd/ateapi/forkconvert/internal/forkpb"
+	"go.ate.dev/substrate/cmd/ateapi/internal/storedproto"
 	"go.ate.dev/substrate/internal/resources"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
@@ -52,7 +53,7 @@ func decodeActor(b []byte) (*forkpb.Actor, error) {
 		return nil, err
 	}
 	migrateLegacyActor(a)
-	discardUnknown(a.ProtoReflect())
+	storedproto.DiscardUnknown(a.ProtoReflect())
 	return a, nil
 }
 
@@ -64,7 +65,7 @@ func decodeActorTemplate(b []byte) (*forkpb.ActorTemplate, error) {
 		return nil, err
 	}
 	migrateLegacyActorTemplate(t)
-	discardUnknown(t.ProtoReflect())
+	storedproto.DiscardUnknown(t.ProtoReflect())
 	applyActorTemplateDefaults(t)
 	return t, nil
 }
@@ -75,7 +76,7 @@ func decodeTag(b []byte) (*forkpb.Tag, error) {
 	if err := proto.Unmarshal(b, t); err != nil {
 		return nil, err
 	}
-	discardUnknown(t.ProtoReflect())
+	storedproto.DiscardUnknown(t.ProtoReflect())
 	return t, nil
 }
 
@@ -170,30 +171,6 @@ func snapshotURIName(uri string) string {
 		return ""
 	}
 	return parsed.Name()
-}
-
-// discardUnknown drops the unknown fields of m and of every message it holds.
-func discardUnknown(m protoreflect.Message) {
-	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
-		switch {
-		case fd.IsList() && fd.Message() != nil:
-			l := v.List()
-			for i := 0; i < l.Len(); i++ {
-				discardUnknown(l.Get(i).Message())
-			}
-		case fd.IsMap() && fd.MapValue().Message() != nil:
-			v.Map().Range(func(_ protoreflect.MapKey, mv protoreflect.Value) bool {
-				discardUnknown(mv.Message())
-				return true
-			})
-		case fd.Message() != nil && !fd.IsList() && !fd.IsMap():
-			discardUnknown(v.Message())
-		}
-		return true
-	})
-	if m.GetUnknown() != nil {
-		m.SetUnknown(nil)
-	}
 }
 
 // unknownString returns the last value of a length-delimited unknown field of
