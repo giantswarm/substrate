@@ -5,7 +5,6 @@ theme: session-lifecycle
 category: bugfix
 status: carried
 commits:
-  - 'fix(ateapi): finish suspends and pauses whose replica died'
   - 'ateapi: a lifecycle workflow outlives its caller''s cancellation; chart: the router''s request-parking budget covers a cold restore'
 upstream:
   outcome: to-file

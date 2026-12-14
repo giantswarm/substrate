@@ -6,7 +6,6 @@ category: bugfix
 status: carried
 commits:
   - 'fix(helm): recreate the RustFS pod instead of rolling it'
-  - 'fix(helm): roll the RustFS pod without surge instead of recreating it'
 upstream:
   outcome: to-file
   refs: []

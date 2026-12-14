@@ -6,8 +6,6 @@ category: feature
 status: carried
 commits:
   - 'feat: mount an existing volume per actor at a sub-path'
-  - 'fix(volume): publish a read-only mount with the volume''s own mode'
-  - 'fix(volume): stage a multi-node volume once per node'
 upstream:
   outcome: open
   refs: [agent-substrate/substrate#1637, agent-substrate/substrate#1988, agent-substrate/substrate#1994]

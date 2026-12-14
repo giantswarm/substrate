@@ -5,7 +5,7 @@ theme: version-pins
 category: pin
 status: carried
 commits:
-  - 'fix(deps): require Go 1.27.4 for the HTTP header race fix'
+  - 'chore(deps): line pins'
 upstream:
   outcome: drops-at-repin
   refs: [giantswarm/substrate#582, giantswarm/substrate#581]

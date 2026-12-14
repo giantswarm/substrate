@@ -5,7 +5,6 @@ theme: session-lifecycle
 category: bugfix
 status: carried
 commits:
-  - 'fix(atelet): mount the actors directory with HostToContainer propagation'
   - 'fix(atelet): leave a volume dir still busy at terminate in place'
 upstream:
   outcome: to-file

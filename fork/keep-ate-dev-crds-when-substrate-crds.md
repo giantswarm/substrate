@@ -5,7 +5,7 @@ theme: chart-knobs
 category: feature
 status: carried
 commits:
-  - Keep the CRDs when the substrate-crds release is uninstalled
+  - 'Keep the CRDs when the substrate-crds release is uninstalled'
 upstream:
   outcome: to-file
   refs: [giantswarm/substrate#12]
