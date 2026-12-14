@@ -1,6 +1,6 @@
 module go.ate.dev/substrate/tools/apitool
 
-go 1.27.4
+go 1.27.5
 
 replace go.ate.dev/substrate => ../..
 
