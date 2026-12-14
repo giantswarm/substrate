@@ -5,7 +5,6 @@ theme: chart-knobs
 category: feature
 status: carried
 commits:
-  - 'feat(workerpool): podAffinity on the worker pod template'
   - 'WorkerPool: topologySpreadConstraints and podAntiAffinity on the pod template'
 upstream:
   outcome: to-file

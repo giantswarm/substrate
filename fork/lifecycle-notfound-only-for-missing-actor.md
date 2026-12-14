@@ -6,7 +6,6 @@ category: bugfix
 status: carried
 commits:
   - 'fix(ateapi): lifecycle RPCs answer NotFound only for a missing actor'
-  - 'fix(ateapi): a pause whose worker is deleted under its release does not fail'
 upstream:
   outcome: none
   refs: []

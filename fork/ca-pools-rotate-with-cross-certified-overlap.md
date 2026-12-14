@@ -6,7 +6,6 @@ category: feature
 status: carried
 commits:
   - 'localca: rotate a CA pool with cross-certified overlap'
-  - 'test(e2e): prove the egress MITM CA rotation on kind'
 upstream:
   outcome: to-file
   refs: [agent-substrate/substrate#932, agent-substrate/substrate#971, agent-substrate/substrate#1931]

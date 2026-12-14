@@ -6,7 +6,6 @@ category: bugfix
 status: carried
 commits:
   - 'fix(chart): name the registry of every Docker Hub image default'
-  - 'fix(chart): keep images.awsCli a short name — the bucket-init Job''s template is immutable'
 upstream:
   outcome: to-file
   refs: []

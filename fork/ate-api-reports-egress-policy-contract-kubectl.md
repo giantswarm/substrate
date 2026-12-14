@@ -5,7 +5,6 @@ theme: egress-policies
 category: gs-specific
 status: carried
 commits:
-  - 'fix(ateapi): name the egress-policy contract after v0.4.0-alpha1'
   - 'feat(ateapi): report the egress-policy contract, kubectl-ate checks it'
 upstream:
   outcome: fork-only

@@ -6,7 +6,6 @@ category: bugfix
 status: carried
 commits:
   - 'fix(ateom): keep the gVisor sandbox''s own log in the actor''s log'
-  - 'fix(ateom): give the gVisor sandbox''s boot process the debug log'
 upstream:
   outcome: to-file
   refs: []

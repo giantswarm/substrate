@@ -6,7 +6,6 @@ category: bugfix
 status: carried
 commits:
   - 'ateom-gvisor: fail a boot whose sandbox did not take the actor''s network'
-  - 'fix(ateapi): a sandbox that did not take the actor''s network is a transient crash'
 upstream:
   outcome: to-file
   refs: []

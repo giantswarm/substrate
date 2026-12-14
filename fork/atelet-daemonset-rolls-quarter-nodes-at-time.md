@@ -5,7 +5,6 @@ theme: chart-knobs
 category: feature
 status: carried
 commits:
-  - 'fix(helm): atelet.updateStrategy rolls a quarter of the nodes at a time'
   - 'fix(atelet): the DaemonSet rolls a quarter of the nodes at a time'
 upstream:
   outcome: open

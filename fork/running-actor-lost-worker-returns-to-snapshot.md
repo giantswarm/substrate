@@ -5,7 +5,6 @@ theme: session-lifecycle
 category: bugfix
 status: carried
 commits:
-  - 'test(e2e): wait for the state a crashed actor comes to rest in'
   - 'fix(ateapi): return an actor whose worker went away to its snapshot'
 upstream:
   outcome: to-file

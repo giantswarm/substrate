@@ -6,8 +6,6 @@ category: feature
 status: carried
 commits:
   - 'feat(egress): scope a credential header to a request path prefix'
-  - 'feat(ateapi): name the credential path prefix in the egress contract'
-  - 'test(egress): prove a path-scoped credential cannot escape its prefix'
 upstream:
   outcome: fork-only
   refs: [agent-substrate/substrate#2515, agent-substrate/substrate#2541]

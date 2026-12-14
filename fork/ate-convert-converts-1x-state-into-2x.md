@@ -6,9 +6,6 @@ category: compat
 status: carried
 commits:
   - 'feat(ate-convert): convert the 1.x PostgreSQL rows into the 2.x schema'
-  - 'feat(ateworker-gvisor): convert durable-dir tars into an fs bundle'
-  - 'feat(ate-convert): convert snapshots and the ate.dev CRDs'
-  - 'fix(ate-convert): reject unsafe verification arguments'
 upstream:
   outcome: fork-only
   refs: [agent-substrate/substrate#3433]

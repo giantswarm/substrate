@@ -5,7 +5,6 @@ theme: session-lifecycle
 category: compat
 status: carried
 commits:
-  - 'fix: explicitly discard untar error during restore cleanup'
   - 'fix: check the untar error during restore cleanup'
 upstream:
   outcome: to-file
