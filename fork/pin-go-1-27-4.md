@@ -6,12 +6,13 @@ category: pin
 status: carried
 commits:
   - 'chore(deps): line pins'
+  - 'fix(deps): require Go 1.27.5 for the standard library''s security fixes'
 upstream:
   outcome: drops-at-repin
   refs: [giantswarm/substrate#582, giantswarm/substrate#581]
   exit: 'Drops when the upstream pin selects Go 1.27.4 or later for the root and plugin modules.'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-14
 ---
 # Require Go 1.27.4
 
@@ -36,3 +37,5 @@ The failure on e77170e35641441c29b7bda52ed565cf6ba33f3b blocked the release
 asset cache change. The toolchain repair is included in the same pull request.
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: require go 1.27.4.
+
+2026-12-14: the root and apitool modules require Go 1.27.5, which fixes GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 (govulncheck on the compaction candidate, giantswarm/substrate#596).
