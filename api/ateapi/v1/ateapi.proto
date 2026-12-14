@@ -961,7 +961,7 @@ message HttpRuleEffects {
   // +k8s:maxItems=16
   // +k8s:listType=map
   // +k8s:listMapKey=path_prefix
-  repeated HttpPathHeaderReplacements path_header_replacements = 2;
+  repeated HttpPathHeaderReplacements path_header_replacements = 10001;
 }
 
 // HttpPathHeaderReplacements replaces credential headers for one HTTP path prefix.

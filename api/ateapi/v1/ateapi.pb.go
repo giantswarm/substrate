@@ -2210,7 +2210,7 @@ type HttpRuleEffects struct {
 	// +k8s:maxItems=16
 	// +k8s:listType=map
 	// +k8s:listMapKey=path_prefix
-	PathHeaderReplacements []*HttpPathHeaderReplacements `protobuf:"bytes,2,rep,name=path_header_replacements,json=pathHeaderReplacements,proto3" json:"path_header_replacements,omitempty"`
+	PathHeaderReplacements []*HttpPathHeaderReplacements `protobuf:"bytes,10001,rep,name=path_header_replacements,json=pathHeaderReplacements,proto3" json:"path_header_replacements,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -10761,10 +10761,10 @@ const file_api_ateapi_v1_ateapi_proto_rawDesc = "" +
 	"\x03all\x18\x01 \x01(\v2\x1d.substrate.ateapi.v1.AllPortsR\x03all\x12\x18\n" +
 	"\anumbers\x18\x02 \x03(\x05R\anumbers\"\n" +
 	"\n" +
-	"\bAllPorts\"\xcc\x01\n" +
+	"\bAllPorts\"\xcd\x01\n" +
 	"\x0fHttpRuleEffects\x12N\n" +
-	"\x0freplace_headers\x18\x01 \x03(\v2%.substrate.ateapi.v1.CredentialHeaderR\x0ereplaceHeaders\x12i\n" +
-	"\x18path_header_replacements\x18\x02 \x03(\v2/.substrate.ateapi.v1.HttpPathHeaderReplacementsR\x16pathHeaderReplacements\"\x8d\x01\n" +
+	"\x0freplace_headers\x18\x01 \x03(\v2%.substrate.ateapi.v1.CredentialHeaderR\x0ereplaceHeaders\x12j\n" +
+	"\x18path_header_replacements\x18\x91N \x03(\v2/.substrate.ateapi.v1.HttpPathHeaderReplacementsR\x16pathHeaderReplacements\"\x8d\x01\n" +
 	"\x1aHttpPathHeaderReplacements\x12\x1f\n" +
 	"\vpath_prefix\x18\x01 \x01(\tR\n" +
 	"pathPrefix\x12N\n" +

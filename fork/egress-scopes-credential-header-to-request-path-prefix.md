@@ -26,7 +26,7 @@ One host can take different credentials on different paths: a Git server takes `
 
 ## Re-pin
 
-`path_prefix` is field 5 of `CredentialHeader`, a number upstream has not assigned. While upstream does not carry the field, every re-pin checks the new pin's `CredentialHeader` in `pkg/proto/ateapipb/ateapi.proto`. If upstream gave field 5 (or the name `path_prefix`) another meaning, the replay stops, and the line moves its field to a free number with an automatic migration of stored policies before the re-pin lands: a stored policy with a prefix must read back with the same meaning. If upstream adopts the field as proposed, the re-pin drops this commit and the contract suffix `+path-prefix` with it.
+`path_header_replacements` is field 10001 of `HttpRuleEffects`, in the fork range, so no upstream field can collide with it while agent-substrate/substrate#2541 settles the shape (the maintainers asked for the use cases and suggested a rule-level form). If upstream adopts a shape, the re-pin converts stored policies to it and this commit drops with the contract suffix `+path-header-replacements`.
 
 ## History
 

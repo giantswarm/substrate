@@ -81,8 +81,9 @@ fork-infrastructure file (CI, publishing, sync, the ledger check) covers the cha
 Substrate's own.
 
 On the v1.0.1 pin the line changes Substrate ahead of upstream with these carried features, each in upstreamable shape
-(real field names; field numbers upstream has not assigned are in the fork range 10001-10999, except the two the
-agentgateway line already reads): the path-scoped credential list (`HttpRuleEffects.path_header_replacements = 2`) and the `tcp` egress rule (`EgressRule.tcp = 4`, `TcpRule`), with the egress-policy contract check
+(real field names; field numbers upstream has not assigned are in the fork range 10001-10999, except the one the
+agentgateway line already reads): the path-scoped credential list (`HttpRuleEffects.path_header_replacements = 10001`,
+the shape agent-substrate/substrate#4493 proposes, in the fork range until upstream settles it) and the `tcp` egress rule (`EgressRule.tcp = 4`, `TcpRule`), with the egress-policy contract check
 (`Control.DescribeEgressPolicyContract`), without which a policy written across the line and upstream changes meaning;
 the fencing token on Suspend and Resume (`FencingToken`, 10001), without which a lease holder frozen past its lease
 suspends an actor its successor resumed; the existing volume mounted per actor at a sub-path (`Actor.existing_volumes`,
