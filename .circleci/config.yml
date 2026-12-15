@@ -15,10 +15,10 @@
 # Fork (giantswarm/substrate): publishes the Giant Swarm line of Agent
 # Substrate to gsoci.azurecr.io/giantswarm/substrate through the architect
 # orb — every push to `giantswarm` as a dev build, every release tag `vX.Y.Z`
-# (or `-rc.N`) as the release `X.Y.Z` (FORK.md, "Publishing"). The six images
+# (or `-rc.N`) as the release `X.Y.Z` (FORK.md, "Publishing"). The images
 # the agent platform runs (ateapi, atecontroller, atelet, atenet,
 # podcertcontroller, ateworker-gvisor, kubernetes-secrets, ate-idp-server,
-# objectstore-plugin) are one architect/push-to-registries job
+# objectstore-plugin) and ate-convert are one architect/push-to-registries job
 # each: built from .circleci/Dockerfile for linux/amd64 and linux/arm64,
 # signed with the organisation's CircleCI identity, with provenance and an
 # SBOM, the index annotated with the upstream pin. The version is the orb's
@@ -82,7 +82,7 @@ jobs:
     # (.build_version, from the workspace).
     environment: &publish-environment
       REGISTRY: gsoci.azurecr.io/giantswarm/substrate
-      COMPONENTS: ateapi atecontroller atelet atenet podcertcontroller ateworker-gvisor kubernetes-secrets ate-idp-server objectstore-plugin
+      COMPONENTS: ateapi atecontroller atelet atenet podcertcontroller ateworker-gvisor kubernetes-secrets ate-idp-server objectstore-plugin ate-convert
       AGENTGATEWAY_IMAGE: << pipeline.parameters.agentgateway-image >>
       TRIVY_IMAGE: gsoci.azurecr.io/giantswarm/trivy:0.74.0
       # The trivy database mirrors, tried in order (ghcr rate-limits anonymous pulls).
@@ -297,6 +297,13 @@ workflows:
           # Serves the actor-JWT issuer's discovery document and key set.
           build-args: COMPONENT=ate-idp-server
           persist-build-version: false
+      - architect/push-to-registries:
+          <<: *publish-push
+          name: push-ate-convert
+          image: giantswarm/substrate/ate-convert
+          # The one-time 1.x to 2.0 conversion (docs/guides/upgrade.md).
+          build-args: COMPONENT=ate-convert
+          persist-build-version: false
       - scan:
           requires:
             - push-ateapi
@@ -308,6 +315,7 @@ workflows:
             - push-kubernetes-secrets
             - push-ate-idp-server
             - push-objectstore-plugin
+            - push-ate-convert
           filters: *publish-filters
       - charts:
           context: architect
@@ -387,6 +395,12 @@ workflows:
           name: build-ate-idp-server
           image: giantswarm/substrate/ate-idp-server
           build-args: COMPONENT=ate-idp-server
+          persist-build-version: false
+      - architect/push-to-registries:
+          <<: *validate-push
+          name: build-ate-convert
+          image: giantswarm/substrate/ate-convert
+          build-args: COMPONENT=ate-convert
           persist-build-version: false
       - release-tag:
           filters: *validate-filters
