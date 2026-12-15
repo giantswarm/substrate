@@ -80,4 +80,35 @@ ENTRYPOINT ["/ko-app/kubernetes-secrets"]
 FROM runtime AS ate-idp-server
 ENTRYPOINT ["/ko-app/ate-idp-server"]
 
+# ate-convert, the one-time 1.x to 2.0 conversion (docs/guides/upgrade.md),
+# with what its snapshot step drives: ateworker-gvisor built with the
+# ateconvert tag, the worker's runsc flags and the runsc of the default
+# SandboxConfig version (charts/substrate/templates/sandboxconfig-gvisor.yaml,
+# its asset for the target architecture, checked against its sha256).
+FROM --platform=$BUILDPLATFORM golang:1.27 AS ate-convert-builder
+ARG TARGETOS
+ARG TARGETARCH
+ARG GVISOR_RELEASE=20261102.0
+ARG GVISOR_SHA256_AMD64=a1439ffbba7d212e0fde32ea79fa9bb51cbc4c5f6c16af1f047260290b861d42
+ARG GVISOR_SHA256_ARM64=f702ae92ad7a0c4134be34ca23f52966dbb696db0c0f5b8ec439210ab2cd7c6a
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -mod=vendor -o /out/ate-convert ./cmd/ate-convert && \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -mod=vendor -tags ateconvert -o /out/ateworker-gvisor ./cmd/ateworker-gvisor && \
+    case "$TARGETARCH" in \
+      amd64) arch=x86_64; sum=$GVISOR_SHA256_AMD64 ;; \
+      arm64) arch=aarch64; sum=$GVISOR_SHA256_ARM64 ;; \
+      *) echo "no gVisor asset for $TARGETARCH" >&2; exit 1 ;; \
+    esac && \
+    apt-get update -qq && apt-get install -y -qq zstd >/dev/null && \
+    curl -fsSL -o /tmp/gvisor.tar.zstd "https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/${arch}/gvisor.tar.zstd" && \
+    echo "$sum  /tmp/gvisor.tar.zstd" | sha256sum -c - && \
+    mkdir -p /out/gvisor && tar --zstd -xf /tmp/gvisor.tar.zstd -C /out/gvisor && \
+    cp cmd/ateworker-gvisor/kodata/internal_flags.json /out/internal_flags.json
+
+FROM gcr.io/distroless/base-debian13:latest@sha256:f5e95195e998742ff590b7569bae479accce1226e51ae6c3118954030121cdcb AS ate-convert
+COPY --from=ate-convert-builder /out/ /opt/ate-convert/
+ENV PATH=$PATH:/opt/ate-convert
+ENTRYPOINT ["/opt/ate-convert/ate-convert"]
+
 FROM ${COMPONENT}
