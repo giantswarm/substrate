@@ -11,13 +11,13 @@ upstream:
   refs: [agent-substrate/substrate#1936, agent-substrate/substrate#1953, agent-substrate/substrate#1972]
   exit: as#1953 or as#1972 merged
 depends_on: [existing-volume-mounted-per-actor-at-sub]
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # `crashActor` terminates the sandbox on atelet, detaches the actor's volumes and only then releases …
 
 ## Change
 
-`crashActor` terminates the sandbox on atelet, detaches the actor's volumes and only then releases the worker (a failed step leaves the actor `CRASHED` with its worker assignment, for `DeleteActor` or `RevertActor` to retry); `DeleteActor` refuses with `FailedPrecondition` while the sandbox cannot be stopped or a volume released, keeping the assignment for the retry; `CreateActorTemplate` refuses a DATA `on_pause` or `on_commit` scope unless a container mounts a durable-dir volume (`InvalidArgument` naming the field); the existing-volumes e2e suite covers the delete after a failed suspend
+`crashActor` terminates the sandbox on atelet, detaches the actor's volumes and only then releases the worker, in the write that marks the actor `CRASHED` (a failed step leaves the actor `CRASHED` with its worker assignment, for `DeleteActor` or `RevertActor` to retry); `DeleteActor` refuses with `FailedPrecondition` while the sandbox cannot be stopped or a volume released, keeping the assignment for the retry; a worker deletion that releases an actor so crashed keeps its first crash record
 
 ## Reason
 
@@ -30,3 +30,5 @@ a failed checkpoint crashed the actor and released its worker with the sandbox s
 [#258](https://github.com/giantswarm/substrate/pull/258) (`fix(ateapi): tear a crashed actor's workload down before it is deleted`)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: drop the `CreateActorTemplate` DATA `on_pause` refusal (field gone); keep terminate→detach→release ordering.
+
+2026-12-17: re-ported onto the 2.0 line; the 2026-11-27 replay never landed on the line
