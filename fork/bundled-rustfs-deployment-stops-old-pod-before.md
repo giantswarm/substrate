@@ -9,9 +9,9 @@ commits:
 upstream:
   outcome: to-file
   refs: []
-  exit: kd chart PR
+  exit: 'kagent-dev/substrate''s RustFS Deployment rolls its ReadWriteOnce pod with maxSurge 0 and maxUnavailable 1 (`charts/substrate/templates/rustfs.yaml`, `manifests/ate-install/rustfs.yaml`); the re-pin onto a pin carrying that drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # The bundled RustFS Deployment stops its old pod before it starts the new one
 
@@ -30,3 +30,5 @@ to file: the upstream-shaped patch is branch [`upstream/rustfs-recreate`](https:
 `bff94a57` ([#76](https://github.com/giantswarm/substrate/pull/76), squash: `Recreate`) and `744bd4d7` ([#83](https://github.com/giantswarm/substrate/pull/83), no surge instead)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: `rustfs.strategy` Recreate-equivalent.
+
+2026-12-17: the commit's subject becomes `fix(helm): roll the RustFS pod without surge`, what it does: an `amend!` commit carries the new message and the line's next compaction applies it, which also moves `commits` here to the new subject. The final no-surge hunk of the branch `upstream/rustfs-recreate` (`e10b45af`, `charts/substrate/templates/rustfs.yaml` and `manifests/ate-install/rustfs.yaml`) is queued for kagent-dev/substrate, to be filed after GA.

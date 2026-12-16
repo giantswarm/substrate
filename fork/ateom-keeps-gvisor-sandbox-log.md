@@ -8,10 +8,10 @@ commits:
   - 'fix(ateom): keep the gVisor sandbox''s own log in the actor''s log'
 upstream:
   outcome: to-file
-  refs: []
-  exit: upstream PR
+  refs: [agent-substrate/substrate#2212, agent-substrate/substrate#4357, agent-substrate/substrate#2330]
+  exit: 'the pin writes the gVisor sandbox''s own boot and failure output (the sentry''s log) to the actor''s log, attributed to the actor; agent-substrate/substrate#2330 covers only the runsc CLI output and stdout, agent-substrate/substrate#4357 only panics'
 depends_on: [ateom-reports-workload-container-exit]
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # ateom keeps the gVisor sandbox's own log in the actor's log
 
@@ -44,3 +44,5 @@ v0.5.0-alpha2, DCO-signed; there `StartJSONLogPipe` keeps no output tail).
 [#525](https://github.com/giantswarm/substrate/pull/525), [#529](https://github.com/giantswarm/substrate/pull/529)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: port to ateworker-gvisor `runsc.go` buildArgs.
+
+2026-12-17: the boot log pipe of `b8473f073` in `cmd/ateworker-gvisor/runsc.go` and its test are queued for agent-substrate/substrate under the open issue [agent-substrate/substrate#2212](https://github.com/agent-substrate/substrate/issues/2212), to be filed after GA. Merged [agent-substrate/substrate#2330](https://github.com/agent-substrate/substrate/pull/2330) covers the runsc CLI output and stdout and open [agent-substrate/substrate#4357](https://github.com/agent-substrate/substrate/issues/4357) covers panics; neither carries the sentry's boot and failure log.

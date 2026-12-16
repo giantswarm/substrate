@@ -9,15 +9,15 @@ commits:
 upstream:
   outcome: to-file
   refs: []
-  exit: kd chart PR
+  exit: 'the kagent-dev/substrate pin qualifies the same image references with their registry: the chart''s `images.rustfs`, `images.awsCli` and `images.busybox` defaults and the RustFS and AWS CLI images of `manifests/ate-install/rustfs.yaml`; the re-pin onto such a pin drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # The chart's Docker Hub image defaults name their registry
 
 ## Change
 
-The chart's Docker Hub image defaults name their registry (`images.postgres`, `images.rustfs`, `images.busybox` → `docker.io/library/postgres:…`, `docker.io/rustfs/rustfs:…`, `docker.io/library/busybox:1.36`; tags and digests unchanged). `images.awsCli` stays a short name: it is the `rustfs-bucket-init` Job's image and a Job's pod template is immutable, so a change fails every existing installation's upgrade with `field is immutable` until the completed Job is deleted by hand — #42 qualified it, [#43](https://github.com/giantswarm/substrate/pull/43) took that back; it moves with a change that lets the Job be recreated (a hook Job, or a template-hash name — the platform's network policies select it by `job-name`)
+The chart's Docker Hub image defaults name their registry (`images.rustfs`, `images.awsCli`, `images.busybox` → `docker.io/rustfs/rustfs:…`, `docker.io/amazon/aws-cli:…`, `docker.io/library/busybox:1.36`; tags and digests unchanged), and `manifests/ate-install/rustfs.yaml` names the same RustFS and AWS CLI images. `images.awsCli` is the `rustfs-bucket-init` Job's image and a Job's pod template is immutable, so the chart README's upgrade notes have an installation delete the completed Job before `helm upgrade`; `charts/substrate/tests/rustfs_test.yaml` holds the defaults
 
 ## Reason
 
@@ -30,3 +30,5 @@ to file: the upstream-shaped patch is branch [`upstream/qualified-image-refs`](h
 `735555b1` ([#42](https://github.com/giantswarm/substrate/pull/42)), [#43](https://github.com/giantswarm/substrate/pull/43)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: fully qualified defaults; `images.awsCli` change needs the Job delete T README:208-212 already documents.
+
+2026-12-17: at the line's head `charts/substrate/values.yaml` defaults `images.rustfs` to `docker.io/rustfs/rustfs:1.0.3@sha256:…`, `images.awsCli` to `docker.io/amazon/aws-cli:2.38.5@sha256:…` and `images.busybox` to `docker.io/library/busybox:1.36` (the pin deploys no PostgreSQL), and `manifests/ate-install/rustfs.yaml` names the same RustFS and AWS CLI images; the chart README's upgrade notes tell an installation with RustFS to delete the completed `rustfs-bucket-init` Job before `helm upgrade`. Queued for kagent-dev/substrate as the branch `upstream/qualified-image-refs`, carrying the `e41d1654f` chart values, the RustFS manifest and that upgrade step, to be filed after GA.

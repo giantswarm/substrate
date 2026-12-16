@@ -8,8 +8,8 @@ commits:
   - 'fix(ateapi): tear a crashed actor''s workload down before it is deleted'
 upstream:
   outcome: open
-  refs: [agent-substrate/substrate#1936, agent-substrate/substrate#1953, agent-substrate/substrate#1972]
-  exit: as#1953 or as#1972 merged
+  refs: [agent-substrate/substrate#1953]
+  exit: as#1953 merged
 depends_on: [existing-volume-mounted-per-actor-at-sub]
 verified: 2026-12-17
 ---
@@ -32,3 +32,5 @@ a failed checkpoint crashed the actor and released its worker with the sandbox s
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: drop the `CreateActorTemplate` DATA `on_pause` refusal (field gone); keep terminate→detach→release ordering.
 
 2026-12-17: re-ported onto the 2.0 line; the 2026-11-27 replay never landed on the line
+
+2026-12-17: the exit is agent-substrate/substrate#1953 alone (open). agent-substrate/substrate#1972 was closed unmerged on 2026-10-28 and covered only the `CreateActorTemplate` DATA-scope refusal, which this row stopped carrying at the 2026-11-27 replay; it and agent-substrate/substrate#1936 leave `upstream.refs`.
