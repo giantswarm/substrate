@@ -46,6 +46,7 @@ import (
 
 	"github.com/google/uuid"
 	"go.ate.dev/substrate/internal/ateworker/actornet"
+	"go.ate.dev/substrate/internal/ateworker/cgroup"
 	"go.ate.dev/substrate/internal/imagecache"
 	"go.ate.dev/substrate/internal/netns"
 	"go.ate.dev/substrate/internal/nodepath"
@@ -135,6 +136,17 @@ func fsconvertMain(args []string) int {
 }
 
 func fsconvertRun(ctx context.Context, mode, specPath string) error {
+	// runsc creates the sandbox's cgroup next to the one it runs in, as for a
+	// worker, so the scope is delegated the same way first. Every snapshot runs
+	// a new fsconvert in the same container: only the first one finds the
+	// processes still at the namespace root.
+	if self, err := os.ReadFile("/proc/self/cgroup"); err != nil {
+		return err
+	} else if strings.TrimSpace(string(self)) == "0::/" {
+		if err := cgroup.Delegate(ctx); err != nil {
+			return err
+		}
+	}
 	raw, err := os.ReadFile(specPath)
 	if err != nil {
 		return err
