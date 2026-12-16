@@ -8,10 +8,10 @@ commits:
   - 'fix(e2e): add the credinject grants to the provider policy, not swap it'
 upstream:
   outcome: to-file
-  refs: []
-  exit: kd PR
+  refs: [agent-substrate/substrate#2959]
+  exit: 'agent-substrate/substrate''s e2e grant setup adds its grants to the installed provider policy and keeps the entries already there; the re-pin onto a pin carrying that drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # The e2e credential fixture adds its grants to the provider policy instead of swapping it
 
@@ -30,3 +30,5 @@ to file — prepared in the fork: branch [`upstream/e2e-credprovider-additive`](
 [#359](https://github.com/giantswarm/substrate/pull/359): the same commit as the prepared branch
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: port to T `internal/e2e`.
+
+2026-12-17: queued for agent-substrate/substrate, the `80f6cc8ca` change in `internal/e2e/credprovider.go`, its test and `internal/e2e/fixtures/credinject/credinject.yaml`, to be filed after GA. Merged [agent-substrate/substrate#2959](https://github.com/agent-substrate/substrate/pull/2959) reloads the policy after a change and is complementary: it does not keep existing grants.

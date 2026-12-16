@@ -141,7 +141,7 @@ off a disabled signal only, and the upstream fix, kagent-dev/substrate#116, is o
 | `egress-gateway-mints-and-injects-actor-jwts` | upstream-provides: agentgateway v1.7.0 `crates/agentgateway/src/http/substrate/egress.rs:228-275` (MintActorJwt), `CredentialHeader.actor_jwt = 4` (`ateapi.proto:854`) |
 | `egress-gateway-tells-actor-why-credential-was` | moves to giantswarm/agentgateway-upstream: the line there carries the agentgateway#3875 pick (status classes); Substrate keeps no code for it at v1.0.1 |
 | `egress-gateway-trusts-extra-cas-actors-upstream` | drop: T egress trusts `/etc/ssl/certs/ca-certificates.crt` only (`charts/substrate/templates/atenet-egress.yaml` backendTLS) |
-| `egress-gateways-agentgateway-config-has-no-protocol` | drop: release-1.3 only |
+| `egress-gateways-agentgateway-config-has-no-protocol` | drop: the raw-stream listener removal ([#141](https://github.com/giantswarm/substrate/pull/141)) was a release-1.3 patch and stays on `release-1.3`; the pin's chart (`charts/substrate/templates/atenet-egress.yaml`) renders the egress listener as `HTTPS`/TLS, and opaque TCP goes only through the separate policy-gated TCP relay ([`egress-tcp-rule-allows-tcp-neither-tls-nor-http.md`](fork/egress-tcp-rule-allows-tcp-neither-tls-nor-http.md)), carried with its policy checks on both lines; the networking suite's `TestActorEgress` and `TestActorEgressPolicyDeniesUnlistedHost` (`internal/e2e/suites/networking`) cover an allowed and an unlisted destination |
 | `egress-gateways-ext-proc-names-telemetry-atenet` | drop: no ext-proc container at T |
 | `egress-gateways-ext-proc-takes-charts-otel` | drop: no ext-proc container at T |
 | `every-gvisor-workerpool-runs-releases-own-ateom` | platform/extension: `WorkerPool.spec.workerImage` is required (`api/infra/k8s/ate/v1/workerpool_types.go:120-123`); agent-platform must build `…/ateworker-gvisor:<pin>` (its helper still builds `ateom-gvisor`) |
@@ -154,7 +154,7 @@ off a disabled signal only, and the upstream fix, kagent-dev/substrate#116, is o
 | `keychain-test-plugins-written-under-fork-lock` | drop: as#2528 closed completed; `writePlugin` absent at T |
 | `kubectl-ate-get-create-update-egress-policy` | drop: release-1.3 only; T `cmd/kubectl-ate/internal/cmd/egress_policy.go` |
 | `let-actors-egress-through-while-resumes` | upstream-provides: as#2117 ddab01e0c in T; agentgateway#3237 (8cbb254d) in agentgateway v1.7.0 |
-| `lifecycle-e2e-runner` | drop: superseded |
+| `lifecycle-e2e-runner` | upstream-provides: merged as#3182 (`15b58199c`) adds `RetryAborted` (`internal/e2e/retry.go`), a bounded 30-second retry of an Aborted RPC, which the durable-directory lifecycle tests in `internal/e2e/suites/demo/demo_test.go` use |
 | `make-every-pause-durable-after-pauseactor-finalizes` | upstream-provides: PauseActor removed (b5b348183, as#2813); `SuspendActor` ASYNCHRONOUS uploads in background (b40d34f12, 905745db2); `ActorSnapshotState.upload_due_time` (`ateapi.proto:3015-3039`) |
 | `pause-image-defaults-gsoci-copy-images-pause` | drop: no pause container at T |
 | `paused-actor-carries-no-stale-crash` | drop: PAUSED state gone at T |

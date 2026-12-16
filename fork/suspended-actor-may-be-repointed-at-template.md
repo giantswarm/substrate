@@ -9,9 +9,9 @@ commits:
 upstream:
   outcome: to-file
   refs: []
-  exit: upstream PR
+  exit: 'agent-substrate/substrate lets a suspended Actor be repointed at a template that changes system_info volumes and still refuses a durable volume change; the re-pin onto a pin carrying that drops the commit. kagent''s move of converted sessions onto their new template needs it for GA'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # A suspended actor may be repointed at a template that adds, removes or changes `system_info` …
 
@@ -30,3 +30,5 @@ to file — prepared in the fork: branch `upstream/repoint-systeminfo-volumes` o
 [#148](https://github.com/giantswarm/substrate/pull/148); on `release-1.3` [#149](https://github.com/giantswarm/substrate/pull/149) (1.3.3)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`).
+
+2026-12-17: queued for agent-substrate/substrate as the branch `upstream/repoint-systeminfo-volumes` (`d0c403bc`), from `ac80e39c4` in `cmd/ateapi/internal/controlapi/actor.go` and `actor_test.go`, to be filed after GA. kagent's move of converted sessions onto their 2.0 templates is the GA dependency.
