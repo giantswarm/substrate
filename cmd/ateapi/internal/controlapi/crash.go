@@ -59,9 +59,11 @@ func ateletCrashMessage(rpc string, err error) string {
 // ateletErrorCrashesActor reports whether a failed call to atelet's rpc should
 // crash the actor.
 func ateletErrorCrashesActor(ctx context.Context, isTerminateRPC bool, err error) bool {
-	// atelet.Terminate runs while the actor is being reverted or deleted. Crashing
-	// would clear the worker assignment the retry needs to terminate a sandbox
-	// that may still be running and to detach its volumes.
+	// atelet.Terminate runs while the actor is being crashed, reverted or
+	// deleted. Each of those handles a failed Terminate itself and keeps the
+	// worker assignment so the teardown can be retried. Crashing from here
+	// would re-enter crashActor, or pull a REVERTING or DELETING actor back to
+	// CRASHED.
 	if isTerminateRPC {
 		return false
 	}
@@ -83,12 +85,14 @@ func ateletErrorCrashesActor(ctx context.Context, isTerminateRPC bool, err error
 
 // handleAteletError handles an error from the atelet call rpc made for opName.
 // It crashes the actor if ateletErrorCrashesActor says so, and otherwise
-// returns the error for the operation to be retried.
-func handleAteletError(ctx context.Context, st crashActorStore, actorRef resources.ActorRef, opName, rpc string, isTerminateRPC bool, err error) error {
+// returns the error for the operation to be retried. actorTemplate is what the
+// crash tears the actor's workload down with; nil unmounts and detaches every
+// external volume the actor records.
+func (w *ActorWorkflow) handleAteletError(ctx context.Context, actorRef resources.ActorRef, actorTemplate *ateapi.ActorTemplate, opName, rpc string, isTerminateRPC bool, err error) error {
 	if ateletErrorCrashesActor(ctx, isTerminateRPC, err) {
 		slog.LogAttrs(ctx, slog.LevelError, "Setting Actor to crashed due to Atelet error",
 			append(ateattr.ActorRefLogAttrs(actorRef), slog.Any("err", err))...)
-		if cerr := crashActor(ctx, st, actorRef, opName, ateletCrashMessage(rpc, err)); cerr != nil {
+		if cerr := w.crashActor(ctx, actorRef, actorTemplate, opName, ateletCrashMessage(rpc, err)); cerr != nil {
 			return cerr
 		}
 		return fmt.Errorf("actor %s crashed: %w", actorRef, err)
@@ -110,18 +114,22 @@ func handleAteletError(ctx context.Context, st crashActorStore, actorRef resourc
 // fails with: FailedPrecondition once the crash is committed, since retrying
 // the operation is pointless, or crashActor's own error if the crash did not
 // commit, so the caller retries and the retry crashes the actor again.
-func crashActorAndFail(ctx context.Context, st crashActorStore, actorRef resources.ActorRef, opName, message string) error {
-	if err := crashActor(ctx, st, actorRef, opName, message); err != nil {
+func (w *ActorWorkflow) crashActorAndFail(ctx context.Context, actorRef resources.ActorRef, actorTemplate *ateapi.ActorTemplate, opName, message string) error {
+	if err := w.crashActor(ctx, actorRef, actorTemplate, opName, message); err != nil {
 		return err
 	}
 	return apierror.FailedPrecondition("actor %s is CRASHED: %s", actorRef, message)
 }
 
-// crashActor moves the actor to CRASHED state and frees the worker it was
-// assigned to, if any, so the worker can host other actors. message is
-// recorded in the actor's status.
-func crashActor(ctx context.Context, st crashActorStore, actorRef resources.ActorRef, opName, message string) error {
-	actor, err := st.GetActor(ctx, actorRef)
+// crashActor moves the actor to CRASHED state, recording message in its
+// status. It first tears down what the actor holds on its worker and frees the
+// worker only if the teardown succeeds. Otherwise the actor keeps its worker
+// assignment, so the worker is not handed to another actor while a sandbox or
+// a mount may still be live on it, and a later RevertActor or DeleteActor
+// finishes the teardown and frees it. actorTemplate may be nil, in which case
+// every external volume the actor records is unmounted and detached.
+func (w *ActorWorkflow) crashActor(ctx context.Context, actorRef resources.ActorRef, actorTemplate *ateapi.ActorTemplate, opName, message string) error {
+	actor, err := w.store.GetActor(ctx, actorRef)
 	if err != nil {
 		return fmt.Errorf("while loading actor to crash: %w", err)
 	}
@@ -131,14 +139,18 @@ func crashActor(ctx context.Context, st crashActorStore, actorRef resources.Acto
 	wasAlreadyCrashed := actor.GetStatus().GetState() == ateapi.ActorState_ACTOR_STATE_CRASHED
 	opName = ateattr.NormalizeOperationName(opName)
 
+	teardownErr := w.tearDownForCrash(ctx, actorRef, actor, actorTemplate, opName)
+	if teardownErr != nil {
+		slog.LogAttrs(ctx, slog.LevelWarn, "Crashing actor without freeing its worker",
+			append(ateattr.ActorRefLogAttrs(actorRef), slog.Any("err", teardownErr))...)
+	}
+
 	// Snapshot crash attributes before pod and pool pointers are cleared below;
 	// the counter itself is emitted only after the transition commits.
 	sandboxClass := actor.GetStatus().GetWorkerAssignment().GetSandboxRuntime().GetSandboxClass()
 	crashAttrs := ateattr.ActorMetricAttributes(actor, sandboxClass, opName)
 
-	// The worker is released in the same write, so a failure leaves both the
-	// actor and its assignment for the caller's retry.
-	if _, _, err := st.UpdateActorAndRelease(ctx, actorRef, store.PreconditionFrom(actor), func(toUpdate *ateapi.Actor) error {
+	markCrashed := func(toUpdate *ateapi.Actor) error {
 		toUpdate.Status.State = ateapi.ActorState_ACTOR_STATE_CRASHED
 		if !wasAlreadyCrashed {
 			toUpdate.Status.Crash = newActorCrash(opName, message)
@@ -147,10 +159,23 @@ func crashActor(ctx context.Context, st crashActorStore, actorRef resources.Acto
 		// In-progress snapshot entries in Status.Snapshots are kept so a later
 		// DeleteActor or RevertActor can delete what they name: each is the only
 		// pointer to it, so clearing them here would leak the objects for good;
-		// failed workflow steps must never promote them to COMPLETED.
-		toUpdate.Status.WorkerAssignment = nil
+		// failed workflow steps must never promote them to COMPLETED. Likewise
+		// the WorkerAssignment stays when the teardown failed, so DeleteActor or
+		// RevertActor can retry it against the same worker.
+		if teardownErr == nil {
+			toUpdate.Status.WorkerAssignment = nil
+		}
 		return nil
-	}); err != nil {
+	}
+	// The worker is released in the same write that clears the assignment, so
+	// a failure leaves both the actor and its assignment for the caller's
+	// retry.
+	if teardownErr == nil {
+		_, _, err = w.store.UpdateActorAndRelease(ctx, actorRef, store.PreconditionFrom(actor), markCrashed)
+	} else {
+		_, err = w.store.UpdateActor(ctx, actorRef, store.PreconditionFrom(actor), markCrashed)
+	}
+	if err != nil {
 		return fmt.Errorf("while marking actor crashed: %w", actorWriteError(actorRef, err))
 	}
 
@@ -158,6 +183,19 @@ func crashActor(ctx context.Context, st crashActorStore, actorRef resources.Acto
 	if !wasAlreadyCrashed {
 		logActorCrashed(ctx, actor, opName)
 		recordActorCrash(ctx, crashAttrs)
+	}
+	return nil
+}
+
+// tearDownForCrash terminates the actor's sandbox and then detaches its
+// volumes, so the worker crashActor frees has no sandbox or mount of the actor
+// left on it. Every step is idempotent.
+func (w *ActorWorkflow) tearDownForCrash(ctx context.Context, actorRef resources.ActorRef, actor *ateapi.Actor, actorTemplate *ateapi.ActorTemplate, opName string) error {
+	if err := w.ensureAteletTerminated(ctx, actorRef, actor, actorTemplate, opName); err != nil {
+		return fmt.Errorf("while terminating atelet: %w", err)
+	}
+	if err := w.ensureVolumesDetached(ctx, actor, actorTemplate, "DetachVolumesForCrash", opName); err != nil {
+		return fmt.Errorf("while detaching volumes: %w", err)
 	}
 	return nil
 }
@@ -186,11 +224,4 @@ func logActorCrashed(ctx context.Context, actor *ateapi.Actor, opName string) {
 	attrs = append(attrs, slog.String(string(ateattr.ActorOperationNameKey), ateattr.NormalizeOperationName(opName)))
 	attrs = append(attrs, slog.String(string(ateattr.ActorStateKey), ateattr.ActorStateCrashed))
 	actorevent.Log(ctx, actorevent.Crashed, attrs)
-}
-
-// crashActorStore encapsulates the subset of store operations needed to crash
-// an actor.
-type crashActorStore interface {
-	GetActor(ctx context.Context, actorRef resources.ActorRef) (*ateapi.Actor, error)
-	UpdateActorAndRelease(ctx context.Context, actorRef resources.ActorRef, precondition store.Precondition, mutate func(toUpdate *ateapi.Actor) error) (*ateapi.Actor, *ateapi.Worker, error)
 }

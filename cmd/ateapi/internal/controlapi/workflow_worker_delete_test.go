@@ -207,6 +207,43 @@ func TestDeleteWorkerWorkflow_ReleasedActorStateTransitions(t *testing.T) {
 	}
 }
 
+// An Actor whose crash kept its assignment, because the crash could not tear
+// its workload down, is released when its Worker's pod goes, and keeps the
+// crash it recorded first without being counted again.
+func TestDeleteWorkerWorkflow_CrashedActorKeepsFirstCrash(t *testing.T) {
+	reader := sdkmetric.NewManualReader()
+	if err := RegisterActorCrashes(sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)).Meter("ateapi")); err != nil {
+		t.Fatalf("RegisterActorCrashes: %v", err)
+	}
+	ctx := context.Background()
+	wf, persistence := newWorkerDeleteWorkflow(t)
+	seedAPIWorker(t, ctx, persistence, validWorker(apiWorkerName))
+	first := newActorCrash(ateattr.OperationSuspend, "atelet Checkpoint: boom")
+	actor := seedAPIActor(t, ctx, persistence, ateapi.ActorState_ACTOR_STATE_CRASHED, func(a *ateapi.Actor) {
+		a.Status.Crash = first
+	})
+	assignAPIWorker(t, ctx, persistence, apiWorkerName, actor.GetMetadata().GetUid())
+
+	if _, err := wf.DeleteWorker(ctx, apiWorkerName, store.DeletePreconditions{}); err != nil {
+		t.Fatalf("DeleteWorker() failed: %v", err)
+	}
+
+	got, err := persistence.GetActor(ctx, apiActorRef)
+	if err != nil {
+		t.Fatalf("GetActor() failed: %v", err)
+	}
+	if got.GetStatus().GetState() != ateapi.ActorState_ACTOR_STATE_CRASHED {
+		t.Errorf("actor state = %v, want CRASHED", got.GetStatus().GetState())
+	}
+	if got.GetStatus().GetWorkerAssignment() != nil {
+		t.Errorf("actor worker assignment = %v, want it cleared", got.GetStatus().GetWorkerAssignment())
+	}
+	if msg := got.GetStatus().GetCrash().GetMessage(); msg != first.GetMessage() {
+		t.Errorf("crash message = %q, want the first crash %q", msg, first.GetMessage())
+	}
+	assertNoCrashMetricDatapoint(t, reader)
+}
+
 // An assignment that no Actor matches cannot be written, since every bind and
 // release updates its Actor in the same transaction. The sweep leaves such a
 // row alone, and the delete fails as INTERNAL instead of a retryable code,
