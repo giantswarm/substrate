@@ -153,11 +153,11 @@ func TestDeleteActor_CrashedWorkerGone_DetachesAssignedNode(t *testing.T) {
 	plugin.mu.Unlock()
 }
 
-// TestResumeActor_RestoreCrash_DeleteDetaches verifies that when Restore fails
-// with an error a retry cannot clear after the volume was published, the
-// crashed actor keeps assigned_node on record and a later delete unpublishes
-// the volume from it.
-func TestResumeActor_RestoreCrash_DeleteDetaches(t *testing.T) {
+// TestResumeActor_RestoreCrash_Detaches verifies that when Restore fails with
+// an error a retry cannot clear after the volume was published, the crash
+// unpublishes the volume and keeps assigned_node on record, and a later delete
+// unpublishes it from that node again.
+func TestResumeActor_RestoreCrash_Detaches(t *testing.T) {
 	ns := namespaceForTest("ns-restore-crash-detach")
 	plugin := &attachFailVolumePlugin{}
 	tc := setupTestWithVolumePlugins(t, ns, map[string]volume.VolumePluginControlPlane{
@@ -179,14 +179,14 @@ func TestResumeActor_RestoreCrash_DeleteDetaches(t *testing.T) {
 		t.Fatalf("attached nodes = %v, want [node1]: the volume must be published before Restore fails", attached)
 	}
 	assertCrashedKeepingAssignedNode(t, tc, name, "node1")
-	assertDetachedNodes(t, plugin, "after the crash")
+	assertDetachedNodes(t, plugin, "after the crash", "node1")
 
 	if _, err := tc.client.DeleteActor(context.Background(), &ateapi.DeleteActorRequest{
 		Actor: &ateapi.ObjectRef{Atespace: testAtespace, Name: name},
 	}); err != nil {
 		t.Fatalf("DeleteActor failed: %v", err)
 	}
-	assertDetachedNodes(t, plugin, "after delete", "node1")
+	assertDetachedNodes(t, plugin, "after delete", "node1", "node1")
 }
 
 // TestRevertActor_Crashed_DetachesAssignedNode verifies that reverting an

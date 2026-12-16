@@ -53,7 +53,7 @@ type ReleasingWorkflow struct {
 	// Snapshot, when set, is the actor's latest snapshot.
 	Snapshot func(t *testing.T) *ateapi.Snapshot
 	// Finalize runs the workflow or step that releases the worker and
-	// records the actor's new state against st. Async and sync suspend reach the
+	// records the actor's new state against st. Every workflow reaches the
 	// fake atelet newWireCaptureWorkflow serves for the worker
 	// WireTestAssignment names, so the actor must be assigned that worker
 	// and run from the template SeedSuspendTemplate stores.
@@ -111,8 +111,9 @@ func ReleasingWorkflows() []ReleasingWorkflow {
 		{
 			Name:  "crash",
 			State: ateapi.ActorState_ACTOR_STATE_RUNNING,
-			Finalize: func(_ *testing.T, ctx context.Context, st store.Interface, actorRef resources.ActorRef, _ *ateapi.Actor) error {
-				return crashActor(ctx, st, actorRef, ateattr.OperationResume, "test crash")
+			Finalize: func(t *testing.T, ctx context.Context, st store.Interface, actorRef resources.ActorRef, _ *ateapi.Actor) error {
+				w, _ := newWireCaptureWorkflow(t, st)
+				return w.crashActor(ctx, actorRef, nil, ateattr.OperationResume, "test crash")
 			},
 			WantRetry:      codes.OK,
 			WantFinalState: ateapi.ActorState_ACTOR_STATE_CRASHED,
@@ -122,8 +123,10 @@ func ReleasingWorkflows() []ReleasingWorkflow {
 			// which releases the worker.
 			Name:  "resume onto an ineligible worker",
 			State: ateapi.ActorState_ACTOR_STATE_RESUMING,
-			Finalize: func(_ *testing.T, ctx context.Context, st store.Interface, actorRef resources.ActorRef, actor *ateapi.Actor) error {
-				_, err := (&ActorWorkflow{store: st, scheduler: scheduling.New(nil)}).validateAssignedWorker(ctx, actorRef, actor, ineligibleTemplate)
+			Finalize: func(t *testing.T, ctx context.Context, st store.Interface, actorRef resources.ActorRef, actor *ateapi.Actor) error {
+				w, _ := newWireCaptureWorkflow(t, st)
+				w.scheduler = scheduling.New(nil)
+				_, err := w.validateAssignedWorker(ctx, actorRef, actor, ineligibleTemplate)
 				return err
 			},
 			WantRetry:      codes.Aborted,
