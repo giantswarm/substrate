@@ -273,7 +273,7 @@ func TestCrashActor(t *testing.T) {
 				tt.setup(t, ctx, st)
 			}
 
-			err := crashActor(ctx, st, actorRef, ateattr.OperationUnknown, "test crash")
+			err := (&ActorWorkflow{store: st}).crashActor(ctx, actorRef, nil, ateattr.OperationUnknown, "test crash")
 
 			tt.check(t, ctx, st, err)
 		})
@@ -288,7 +288,7 @@ func TestCrashActor_RecordsCrash(t *testing.T) {
 	seedActor(t, ctx, st, actorRef)
 
 	before := time.Now().Truncate(time.Microsecond)
-	if err := crashActor(ctx, st, actorRef, ateattr.OperationResume, crashMessageWorkerDraining); err != nil {
+	if err := (&ActorWorkflow{store: st}).crashActor(ctx, actorRef, nil, ateattr.OperationResume, crashMessageWorkerDraining); err != nil {
 		t.Fatalf("crashActor() = %v, want nil", err)
 	}
 	first, err := st.GetActor(ctx, actorRef)
@@ -304,7 +304,7 @@ func TestCrashActor_RecordsCrash(t *testing.T) {
 	}
 
 	// Crashing an already-crashed actor, as a concurrent crash does, keeps the first crash.
-	if err := crashActor(ctx, st, actorRef, ateattr.OperationResume, crashMessageWorkerIneligible); err != nil {
+	if err := (&ActorWorkflow{store: st}).crashActor(ctx, actorRef, nil, ateattr.OperationResume, crashMessageWorkerIneligible); err != nil {
 		t.Fatalf("second crashActor() = %v, want nil", err)
 	}
 	second, err := st.GetActor(ctx, actorRef)
@@ -458,7 +458,7 @@ func TestHandleAteletError(t *testing.T) {
 			seedActor(t, ctx, st, actorRef)
 			seedWorker(t, ctx, st, actorRef)
 
-			err := handleAteletError(tt.ctx, st, actorRef, ateattr.OperationResume, tt.rpc, tt.isTerminateRPC, tt.err)
+			err := (&ActorWorkflow{store: st}).handleAteletError(tt.ctx, actorRef, nil, ateattr.OperationResume, tt.rpc, tt.isTerminateRPC, tt.err)
 			if got := apierror.Code(err); got != tt.wantCode {
 				t.Errorf("apierror.Code(handleAteletError()) = %v, want %v (err: %v)", got, tt.wantCode, err)
 			}
@@ -581,7 +581,7 @@ func TestCrashActor_Metrics(t *testing.T) {
 	}
 	storetest.MustCreateActor(t, ctx, st, actor)
 
-	if err := crashActor(ctx, st, actorRef, ateattr.OperationResume, "test crash"); err != nil {
+	if err := (&ActorWorkflow{store: st}).crashActor(ctx, actorRef, nil, ateattr.OperationResume, "test crash"); err != nil {
 		t.Fatalf("crashActor: %v", err)
 	}
 
@@ -679,7 +679,7 @@ func TestCrashActorAndFail(t *testing.T) {
 		seedActor(t, ctx, st, actorRef)
 		seedWorker(t, ctx, st, actorRef)
 
-		err := crashActorAndFail(ctx, st, actorRef, ateattr.OperationSuspend, crashMessageSnapshotStateConflict)
+		err := (&ActorWorkflow{store: st}).crashActorAndFail(ctx, actorRef, nil, ateattr.OperationSuspend, crashMessageSnapshotStateConflict)
 		if got := apierror.Code(err); got != codes.FailedPrecondition {
 			t.Fatalf("apierror.Code(err) = %v, want %v (err: %v)", got, codes.FailedPrecondition, err)
 		}
@@ -693,7 +693,7 @@ func TestCrashActorAndFail(t *testing.T) {
 		seedWorker(t, ctx, st, actorRef)
 
 		releaseErr := errors.New("state store unavailable")
-		err := crashActorAndFail(ctx, failingCrashStore{Interface: st, err: releaseErr}, actorRef, ateattr.OperationSuspend, crashMessageSnapshotStateConflict)
+		err := (&ActorWorkflow{store: failingCrashStore{Interface: st, err: releaseErr}}).crashActorAndFail(ctx, actorRef, nil, ateattr.OperationSuspend, crashMessageSnapshotStateConflict)
 		if !errors.Is(err, releaseErr) {
 			t.Fatalf("crashActorAndFail() = %v, want it to wrap %v", err, releaseErr)
 		}
@@ -716,7 +716,7 @@ func TestCrashActorAndFail(t *testing.T) {
 		seedWorker(t, ctx, st, actorRef)
 
 		for _, conflict := range []error{store.ErrVersionConflict, store.ErrUIDConflict} {
-			err := crashActorAndFail(ctx, failingCrashStore{Interface: st, err: conflict}, actorRef, ateattr.OperationSuspend, crashMessageSnapshotStateConflict)
+			err := (&ActorWorkflow{store: failingCrashStore{Interface: st, err: conflict}}).crashActorAndFail(ctx, actorRef, nil, ateattr.OperationSuspend, crashMessageSnapshotStateConflict)
 			if got := apierror.Code(err); got != codes.Aborted {
 				t.Errorf("apierror.Code(err) for %v = %v, want %v (err: %v)", conflict, got, codes.Aborted, err)
 			}
@@ -888,7 +888,7 @@ func TestCrashActor_RecordAndCounterAgree(t *testing.T) {
 		Status:        &ateapi.ActorStatus{State: ateapi.ActorState_ACTOR_STATE_RUNNING},
 	})
 
-	if err := crashActor(ctx, st, actorRef, ateattr.OperationResume, "test crash"); err != nil {
+	if err := (&ActorWorkflow{store: st}).crashActor(ctx, actorRef, nil, ateattr.OperationResume, "test crash"); err != nil {
 		t.Fatalf("crashActor: %v", err)
 	}
 	// The logs exporter is on, so the record goes to OTLP only.
@@ -923,7 +923,7 @@ func TestCrashActor_RecordAndCounterAgree(t *testing.T) {
 	}
 
 	// Re-crashing an already-crashed actor must move neither signal.
-	if err := crashActor(ctx, st, actorRef, ateattr.OperationResume, "test crash"); err != nil {
+	if err := (&ActorWorkflow{store: st}).crashActor(ctx, actorRef, nil, ateattr.OperationResume, "test crash"); err != nil {
 		t.Fatalf("second crashActor: %v", err)
 	}
 	if gotEvents := events(); len(gotEvents) != 1 {
