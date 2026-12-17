@@ -9,9 +9,9 @@ commits:
 upstream:
   outcome: to-file
   refs: []
-  exit: upstream PR
+  exit: 'two parts: agent-substrate/substrate''s gVisor worker fails a start or restore whose sandbox did not take the actor''s network (the `cmd/ateworker-gvisor/main.go` and `internal/ateworker/actornet/sandbox.go` hunks), and its resume and golden retry treat that crash as transient (the `cmd/ateapi/internal/controlapi/workflow_resume_retry.go` hunk); the whole commit drops only when the pin carries both'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # Fail a boot whose sandbox did not take the actor's network, and retake its golden
 
@@ -30,3 +30,5 @@ to file: the branch [`upstream/sandbox-network-taken`](https://github.com/giants
 [#418](https://github.com/giantswarm/substrate/pull/418): a `cherry-pick -x` of the upstream-ready commit and the line's transient cause
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: port check into `cmd/ateworker-gvisor` after `cmdStart(SandboxID)` (`main.go:763`, `main.go:1250`).
+
+2026-12-17: the gVisor start and restore hunks of `51ffe40ce` (`cmd/ateworker-gvisor/main.go`, `hosted.go`, `internal/ateworker/actornet/sandbox.go` and its test) are queued for agent-substrate/substrate as the branch `upstream/sandbox-network-taken`, to be filed after GA; the transient cause in `workflow_resume_retry.go` needs an equivalent upstream resume and golden retry before the full carry drops.

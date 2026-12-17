@@ -9,9 +9,9 @@ commits:
 upstream:
   outcome: to-file
   refs: []
-  exit: upstream PR
+  exit: 'kagent-dev/substrate marks only the worker pods that host allocated actors with the configured annotations and removes them once the pod is empty; the re-pin onto a pin carrying that drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # Mark the worker pods that host actors for the autoscaler
 
@@ -30,3 +30,5 @@ to file: the upstream-shaped patch is branch [`upstream/busy-worker-do-not-disru
 [#425](https://github.com/giantswarm/substrate/pull/425)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: `--busy-worker-annotations`, label `ate.dev/busy`; read `WorkerStatus.allocated.actors` (`ateapi.proto:2382,2599`); values `ateController.busyWorker.*` (platform sets karpenter do-not-disrupt).
+
+2026-12-17: queued for kagent-dev/substrate as the chart and controller proposal on the branch `upstream/busy-worker-do-not-disrupt` (`3913e1de`), based on `47fbfc561` (`charts/substrate/templates/ate-controller.yaml`, `cmd/atecontroller/internal/workersync/busy.go`), as the re-pin's placement decided, to be filed after GA.

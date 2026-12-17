@@ -174,6 +174,12 @@ func TestConvertPostgres(t *testing.T) {
 	policy, err := p.GetEgressPolicy(ctx, resources.ActorRef{Atespace: "team", Name: "session"})
 	require.NoError(t, err)
 	require.Equal(t, []string{"db"}, policy.GetRules()[0].GetTcp().GetHostnames())
+	for _, rules := range [][]*ateapi.EgressRule{policy.Rules, tmpl.GoldenEgressPolicy.Rules} {
+		effects := rules[1].GetHttps().GetEffects()
+		require.Empty(t, effects.ReplaceHeaders)
+		require.Len(t, effects.PathHeaderReplacements, 1)
+		require.Equal(t, "/v1", effects.PathHeaderReplacements[0].PathPrefix)
+	}
 
 	var leases, tuples int
 	require.NoError(t, pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM substrate.leases), (SELECT count(*) FROM substrate.tuple)`).Scan(&leases, &tuples))

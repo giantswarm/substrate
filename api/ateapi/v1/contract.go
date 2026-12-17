@@ -21,9 +21,8 @@ package ateapi
 // ate-api reports it from DescribeEgressPolicyContract; kubectl-ate refuses to
 // write an egress policy to a server that reports another one.
 //
-// "+path-prefix": CredentialHeader.path_prefix. A server without it drops the
-// field and applies a prefixed credential to every path of the host.
+// "+path-header-replacements": HttpRuleEffects.path_header_replacements scopes header replacements to request paths.
 //
 // "+tcp": EgressRule.tcp. A server without it stores the rule with no member,
 // which allows nothing.
-const EgressPolicyContractVersion = "v1.0.1+path-prefix+tcp"
+const EgressPolicyContractVersion = "v1.0.1+path-header-replacements+tcp"

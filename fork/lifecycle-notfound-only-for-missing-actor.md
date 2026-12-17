@@ -7,21 +7,21 @@ status: carried
 commits:
   - 'fix(ateapi): lifecycle RPCs answer NotFound only for a missing actor'
 upstream:
-  outcome: none
+  outcome: to-file
   refs: []
-  exit: prepare and file
+  exit: 'agent-substrate/substrate''s Suspend, Resume and Revert answer NotFound only for a missing Actor and Aborted for any other missing record; the re-pin onto a pin carrying that drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
-# NotFound on Pause, Resume, Suspend and Revert only for a missing actor
+# NotFound on Resume, Suspend and Revert only for a missing actor
 
 ## Change
 
-`PauseActor`, `ResumeActor`, `SuspendActor` and `RevertActor` map a workflow's `store.ErrNotFound` through one helper, `lifecycleError`: it re-reads the actor and answers `NotFound "Actor … not found"` only when the actor's own record is gone. Any other missing record (its worker, a worker's claim) answers the named `errLifecycleRecordGone`, `Aborted`, with the store error in its message; the answer no longer matches `store.ErrNotFound`. `ensurePausedFinalized` releases its worker through `releaseWorker`, as suspend, crash, delete and revert do, so a worker deleted under the release is no error; when that delete crashed the actor and dropped its local checkpoint, the crash stands instead of a `PAUSED` commit with no snapshot. `ensureSuspendedFinalized`'s doc comment states what the code does: it commits `SUSPENDED` over an actor crashed after its checkpoint completed.
+`ResumeActor`, `SuspendActor` and `RevertActor` map a workflow's `store.ErrNotFound` through one helper, `lifecycleError` (`cmd/ateapi/internal/controlapi/actor.go`): it re-reads the actor and answers `NotFound "Actor … not found"` only when the actor's own record is gone. Any other missing record (its worker, a worker's assignment of it) answers the named `errLifecycleRecordGone`, `Aborted`, with the store error in its message; the answer no longer matches `store.ErrNotFound`.
 
 ## Reason
 
-Before, the handlers mapped any `store.ErrNotFound` to `NotFound`, so a worker or claim lookup that lost a race told the caller its actor does not exist; the suspend's release path was fixed alone, and the pause's release still returned the store's `ErrNotFound`. `TestLifecycleRPCs_NotFoundOnlyForMissingActor` covers each RPC, `TestEnsurePausedFinalized_WorkerDeletedUnderRelease` runs the real `DeleteWorker` workflow in the pause's release window.
+Before, the handlers mapped any `store.ErrNotFound` to `NotFound`, so a worker or assignment lookup that lost a race told the caller its actor does not exist. `TestLifecycleRPCsNotFoundOnlyForMissingActor` (`actor_lifecycle_error_test.go`) covers each RPC.
 
 ## History
 
@@ -30,3 +30,5 @@ none opened
 [#410](https://github.com/giantswarm/substrate/pull/410): the fork's own commit
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: PauseActor gone: Suspend/Resume/Revert only.
+
+2026-12-17: queued for agent-substrate/substrate, `42f561eae` in `cmd/ateapi/internal/controlapi/actor.go` and `actor_lifecycle_error_test.go`, to be filed after GA; the Pause example and the paused finalization are removed, PauseActor being gone at v1.0.1.

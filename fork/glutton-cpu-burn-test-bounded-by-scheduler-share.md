@@ -9,9 +9,9 @@ commits:
 upstream:
   outcome: to-file
   refs: []
-  exit: upstream PR
+  exit: 'agent-substrate/substrate''s `TestUseCPUBurnsCPUTime` compares the worker''s CPU burn against a runnable reference thread under the same load; the re-pin onto a pin carrying that drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # The glutton CPU burn test is bounded by the scheduler's share
 
@@ -35,3 +35,5 @@ not opened yet: the upstream-ready commit is on the branch `upstream/glutton-cpu
 [#449](https://github.com/giantswarm/substrate/pull/449): a `git cherry-pick -x` of the upstream-ready commit, its subject in the line's conventional form
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: re-apply there if still flaky.
+
+2026-12-17: queued for agent-substrate/substrate as the branch `upstream/glutton-cpu-time-scheduler-share` (`7c724a01`), the port of `8d79598ff` in `internal/benchmarking/glutton/cpu_load_test.go`, to be filed after GA. The original wall-clock bound overstated what a loaded runner grants a thread.

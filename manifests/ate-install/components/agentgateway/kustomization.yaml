@@ -42,7 +42,7 @@ patches:
         path: /spec/template/spec/containers/0
         value:
           name: agentgateway
-          image: gsoci.azurecr.io/giantswarm/agentgateway-upstream/agentgateway:2.7.0-rc.1@sha256:b8ade74ede4a0c4f8f245abc69826a6c7d5adfd93cb07f83f8f712125ea53d48
+          image: gsoci.azurecr.io/giantswarm/agentgateway-upstream/agentgateway:3.0.0-rc.1@sha256:02d0670b732844bf2140ba3b22e7fb228cd75b71f44c9f5ac2cd3e29d44730b4
           args:
           - -f
           - /etc/agentgateway/config.yaml
@@ -118,7 +118,7 @@ patches:
         path: /spec/template/spec/containers/0
         value:
           name: agentgateway
-          image: gsoci.azurecr.io/giantswarm/agentgateway-upstream/agentgateway:2.7.0-rc.1@sha256:b8ade74ede4a0c4f8f245abc69826a6c7d5adfd93cb07f83f8f712125ea53d48
+          image: gsoci.azurecr.io/giantswarm/agentgateway-upstream/agentgateway:3.0.0-rc.1@sha256:02d0670b732844bf2140ba3b22e7fb228cd75b71f44c9f5ac2cd3e29d44730b4
           args:
           - -f
           - /etc/agentgateway/config.yaml

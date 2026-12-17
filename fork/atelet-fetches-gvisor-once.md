@@ -9,19 +9,18 @@ commits:
 upstream:
   outcome: to-file
   refs: []
-  exit: upstream PR
+  exit: 'agent-substrate/substrate''s atelet syncs extracted asset files to disk before publishing them and decodes zstd single-threaded with low-memory buffers; the re-pin onto a pin carrying both drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
-# atelet fetches an uncached gVisor release once per node
+# atelet flushes an uncached gVisor release to disk and extracts it in low memory
 
 ## Change
 
-`fetchGVisorRelease` and `fetchAsset` (`cmd/atelet/sandbox_assets.go`) run their cache miss in a single flight per sha256
-(`AteomHerder.assetFetches`): a caller that misses the cache while a fetch of the same asset is in flight waits for that
-fetch's result. The shared fetch runs detached from the caller that started it, bounded by `assetFetchTimeout` (15
-minutes); each caller stops waiting on its own context. The downloaded tarball and every extracted file are `fsync`ed
-before close, and the zstd decoder runs with one goroutine and low-memory buffers.
+`cmd/atelet/sandbox_assets.go` and `pkg/assetfetch/assetfetch.go` (`d043d4981`) `fsync` every downloaded, extracted or
+staged asset file before close, before the file cache publishes it, and decode zstd with one goroutine and low-memory
+buffers. A cache miss already runs once per asset: the pin's file cache (`filecache.Store`) makes concurrent callers share
+one fetch.
 
 ## Reason
 
@@ -42,3 +41,5 @@ at a time through its `filecache.Store` single flight, so the branch carries no 
 [#533](https://github.com/giantswarm/substrate/pull/533), for [#532](https://github.com/giantswarm/substrate/issues/532)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): fsync and the low-memory decoder only; single flight is upstream's (`filecache/getfileto.go:83`)..
+
+2026-12-17: queued for agent-substrate/substrate as the branch `upstream/atelet-gvisor-extract-memory` (`429a9340`), the `d043d4981` hunks, to be filed after GA; the single flight is the pin's file cache.

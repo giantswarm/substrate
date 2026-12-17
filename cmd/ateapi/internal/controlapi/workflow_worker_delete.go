@@ -229,7 +229,8 @@ func (w *WorkerWorkflow) releaseBoundActor(ctx context.Context, worker *ateapi.W
 // ACTOR_STATE_CRASHED, clears its pointers at the Worker, and releases its
 // assignment in the same write. crashMsg is recorded in the Actor's status. An
 // Actor in ACTOR_STATE_DELETING only has its worker assignment cleared with the
-// release.
+// release. An Actor already CRASHED, whose crash kept the assignment because
+// its teardown failed, keeps its first crash and is not counted again.
 // A concurrent write to the Actor fails this as ABORTED.
 func (w *WorkerWorkflow) crashBoundActor(ctx context.Context, worker *ateapi.Worker, actorRef resources.ActorRef, actor *ateapi.Actor, logMsg, crashMsg string) error {
 	name := worker.GetMetadata().GetName()
@@ -254,6 +255,8 @@ func (w *WorkerWorkflow) crashBoundActor(ctx context.Context, worker *ateapi.Wor
 		opName = ateattr.OperationRevert
 	}
 
+	wasAlreadyCrashed := actor.GetStatus().GetState() == ateapi.ActorState_ACTOR_STATE_CRASHED
+
 	// Snapshot crash attributes before pod and pool pointers are cleared on actor.
 	sandboxClass := actor.GetStatus().GetWorkerAssignment().GetSandboxRuntime().GetSandboxClass()
 	crashAttrs := ateattr.ActorMetricAttributes(actor, sandboxClass, opName)
@@ -263,7 +266,9 @@ func (w *WorkerWorkflow) crashBoundActor(ctx context.Context, worker *ateapi.Wor
 			slog.String("worker", name))...)
 	_, _, err := w.store.UpdateActorAndRelease(ctx, actorRef, store.PreconditionFrom(actor), func(toUpdate *ateapi.Actor) error {
 		toUpdate.Status.State = ateapi.ActorState_ACTOR_STATE_CRASHED
-		toUpdate.Status.Crash = newActorCrash(opName, crashMsg)
+		if !wasAlreadyCrashed {
+			toUpdate.Status.Crash = newActorCrash(opName, crashMsg)
+		}
 		toUpdate.Status.WorkerAssignment = nil
 		return nil
 	})
@@ -271,8 +276,10 @@ func (w *WorkerWorkflow) crashBoundActor(ctx context.Context, worker *ateapi.Wor
 		return releaseWriteError(name, err)
 	}
 
-	logActorCrashed(ctx, actor, opName)
-	recordActorCrash(ctx, crashAttrs)
+	if !wasAlreadyCrashed {
+		logActorCrashed(ctx, actor, opName)
+		recordActorCrash(ctx, crashAttrs)
+	}
 	return nil
 }
 

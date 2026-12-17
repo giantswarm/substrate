@@ -9,19 +9,19 @@ commits:
 upstream:
   outcome: open
   refs: [kagent-dev/substrate#86, kagent-dev/substrate#96]
-  exit: 'kagent-dev/substrate#96 merged takes the Helm version; the actions/checkout v5.1.0 half stays fork-only with no functional effect (not proposed: it would reverse the v4.4.0 pin #86 chose); the re-pin onto a commit carrying #96 shrinks the commit to that checkout bump'
+  exit: 'kagent-dev/substrate#96 merged takes the Helm version of helm-verify (it proposes v4.3.2; the line installs v4.3.0); the actions/checkout v5.1.0 pins of `helm-verify.yaml` and `helm-e2e.yaml` stay fork-only in the fork infrastructure commit, with no functional effect (not proposed: they would reverse the v4.4.0 pin kagent-dev/substrate#86 chose)'
   class: 5
   destination: 'kagent-dev/substrate#96 for the Helm version in helm-verify.yaml; the SHA pins are upstream since #86; actions/checkout v5.1.0 is fork-only'
   first_step: 'a maintainer reviews kagent-dev/substrate#96 and approves its workflow runs'
   source: 'upstream/helm-version-pin@fd43d8446 for the Helm version; upstream/helm-verify-checkout-v5@df92b6a48 is retired (checkout half not proposed); upstream/helm-verify-pin-setup-helm@96c6557e0 is retired'
-  test: 'helm lint and hack/render-manifests.sh --check pass in helm-verify on Helm v4.3.1 with actions/checkout v5.1.0'
+  test: 'helm lint and hack/render-manifests.sh --check pass in helm-verify on Helm v4.3.0 with actions/checkout v5.1.0'
   recheck: 'each Substrate re-pin'
   owner: QuentinBisson
   draft: issuecomment-6301362710
   decision: issuecomment-6301358702
   couplings: [compat-migrations]
 depends_on: [helm-e2e-pins-azure-setup-helm-v4]
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # helm-verify pins `actions/checkout` to its v5.1.0 release and `azure/setup-helm` to its v4.3.1 …
 
@@ -44,3 +44,5 @@ to file: the upstream-shaped patch is branch [`upstream/helm-verify-pin-setup-he
 2026-10-23: the Helm version rides kagent-dev/substrate#96. The actions/checkout v5.1.0 half is not proposed upstream: it would reverse the v4.4.0 pin kagent-dev/substrate#86 chose on 2026-10-20 and changes nothing functionally, so it stays fork-only.
 
 2026-11-27: re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): folded into the fork infrastructure commit (`helm-verify.yaml` checks out with actions/checkout v5.1.0 and installs Helm v4.3.0).
+
+2026-12-17: the fork infrastructure commit (`chore(fork): the Giant Swarm line's CI, publish, sync and ledger checks on kagent-dev/substrate v1.0.1`) owns both residual actions/checkout v5.1.0 pins, in `.github/workflows/helm-verify.yaml` and `helm-e2e.yaml`, and helm-verify's Helm v4.3.0 ([`fork-infrastructure-this-file-readme-pointer-codeowners.md`](fork-infrastructure-this-file-readme-pointer-codeowners.md)). [kagent-dev/substrate#96](https://github.com/kagent-dev/substrate/pull/96) is open and proposes Helm v4.3.2; merged [kagent-dev/substrate#86](https://github.com/kagent-dev/substrate/pull/86) supplies the SHA pins.

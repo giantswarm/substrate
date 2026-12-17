@@ -9,9 +9,9 @@ commits:
 upstream:
   outcome: to-file
   refs: [giantswarm/substrate#12]
-  exit: kd chart PR
+  exit: 'all three generated `ate.dev` CRDs of the kagent-dev/substrate `substrate-crds` chart survive its uninstall; the re-pin onto a pin carrying that drops the commit'
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-17
 ---
 # Keep the `ate.dev` CRDs when the `substrate-crds` release is uninstalled
 
@@ -32,3 +32,5 @@ to file: the upstream-shaped patch is branch [`upstream/substrate-crds-resource-
 2026-10-20: [#12](https://github.com/giantswarm/substrate/pull/12) (merged 2026-09-11) is the line's own pull request for this patch, not an upstream exit, so the outcome stays to-file.
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: kubebuilder metadata annotation marker on v1 root types.
+
+2026-12-17: queued for kagent-dev/substrate as the branch `upstream/substrate-crds-resource-policy-keep` (`41bd9df0`), the chart patch built from the `ca7c83768` source markers and the three generated `charts/substrate-crds/templates/ate.dev_*.yaml` files, to be filed after GA. [giantswarm/substrate#12](https://github.com/giantswarm/substrate/pull/12) is the merged fork carry, not an exit.

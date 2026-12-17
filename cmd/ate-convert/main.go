@@ -61,7 +61,7 @@ type config struct {
 	sourceSchema, targetSchema, targetRole string
 
 	workerBinary, runsc, runscFlags, workDir string
-	assetURL, assetSHA256                    string
+	assetURL, assetSHA256, volumeOwner       string
 	uploadMemory                             int64
 
 	kubeconfig, kubeContext, stateDir, workerImage, sandboxVersion string
@@ -105,6 +105,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	flags.StringVar(&configuration.workDir, "work-dir", "", "scratch directory, with room for the largest snapshot twice")
 	flags.StringVar(&configuration.assetURL, "sandbox-asset-url", "", "URL of the gVisor asset of the 2.x default SandboxConfig version, recorded in converted manifests")
 	flags.StringVar(&configuration.assetSHA256, "sandbox-asset-sha256", "", "sha256 of that asset")
+	flags.StringVar(&configuration.volumeOwner, "volume-owner", "", "snapshots: <uid>:<gid> every entry of every durable volume gets, for a 2.x runtime that runs as another user than the 1.x one; empty keeps the owners")
 	flags.Int64Var(&configuration.uploadMemory, "upload-memory", 1<<30, "bytes of memory uploads may use")
 	flags.StringVar(&configuration.kubeconfig, "kubeconfig", "", "kubeconfig; empty uses the in-cluster or default one")
 	flags.StringVar(&configuration.kubeContext, "context", "", "kubeconfig context")
@@ -262,6 +263,13 @@ func converter(ctx context.Context, c *config, out io.Writer) (*snapshot.Convert
 	conv := &snapshot.Converter{
 		Store: store, Uploader: up, WorkerBinary: c.workerBinary, Runsc: c.runsc, RunscFlags: c.runscFlags, WorkDir: c.workDir,
 		Asset: snapshot.Asset{URL: c.assetURL, SHA256: c.assetSHA256}, Log: out,
+	}
+	if c.volumeOwner != "" {
+		owner, err := snapshot.ParseOwner(c.volumeOwner)
+		if err != nil {
+			return nil, fmt.Errorf("--volume-owner: %w", err)
+		}
+		conv.VolumeOwner = owner
 	}
 	if c.dryRun {
 		return conv, nil

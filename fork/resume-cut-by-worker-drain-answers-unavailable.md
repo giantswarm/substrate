@@ -3,15 +3,15 @@ id: resume-cut-by-worker-drain-answers-unavailable
 fork: substrate
 theme: session-lifecycle
 category: bugfix
-status: carried
+status: superseded
 commits:
   - 'fix(ateapi): answer Unavailable for a resume a worker drain cuts'
 upstream:
   outcome: to-file
-  refs: [agent-substrate/substrate#2480]
-  exit: upstream PR after as#2480
-depends_on: [crash-records-worker-leaving-once-crashs-teardown]
-verified: 2026-11-27
+  refs: [agent-substrate/substrate#2480, agent-substrate/substrate#3116]
+  exit: "with resume-rolling-worker-pool-interrupts-retried: upstream PR (to file, under agent-substrate/substrate#3116): ResumeActor answers Unavailable for a transient crash it reads beyond the caller's context"
+depends_on: [resume-rolling-worker-pool-interrupts-retried, crash-records-worker-leaving-once-crashs-teardown]
+verified: 2026-12-17
 ---
 # A resume cut by a worker drain answers `Unavailable` naming its crash
 
@@ -30,3 +30,5 @@ to file, from the branch `upstream/resume-cut-retryable-code`, stacked on `upstr
 [#320](https://github.com/giantswarm/substrate/pull/320): the fork's own commit
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`).
+
+2026-12-17: folded into `fix(ateapi): retry a resume a rolling worker pool interrupts` (`resume-rolling-worker-pool-interrupts-retried`): the 2026-12-14 compaction left no commit with this subject, and the compacted resume retry carries the behaviour (`cmd/ateapi/internal/controlapi/workflow_resume_retry.go`: the bounded crash read beyond the caller's context, `Unavailable` on an exhausted budget or a cancelled caller). agent-substrate/substrate#2480 was closed unmerged on 2026-11-20.

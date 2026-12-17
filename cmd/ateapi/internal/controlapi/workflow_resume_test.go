@@ -166,7 +166,7 @@ func TestFinalizeRunning_CommitsRunning(t *testing.T) {
 	seedFinalizeActor(t, ctx, persistence, 1, []string{"10.0.0.1"})
 	w := &ActorWorkflow{store: persistence}
 
-	got, err := w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, 1)
+	got, err := w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, nil, 1)
 	if err != nil {
 		t.Fatalf("finalizeRunning: %v", err)
 	}
@@ -187,7 +187,7 @@ func TestFinalizeRunning_StampsReportedEpochAndIPs(t *testing.T) {
 	seedFinalizeActor(t, ctx, persistence, 2, []string{"10.0.0.2"})
 	w := &ActorWorkflow{store: persistence}
 
-	got, err := w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, 2)
+	got, err := w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, nil, 2)
 	if err != nil {
 		t.Fatalf("finalizeRunning: %v", err)
 	}
@@ -227,7 +227,7 @@ func TestFinalizeRunning_ReplacedWorkerProcess(t *testing.T) {
 			}
 			w := &ActorWorkflow{store: persistence}
 
-			_, err := w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, tc.reported)
+			_, err := w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, nil, tc.reported)
 			if got := apierror.Code(err); got != tc.want {
 				t.Fatalf("finalizeRunning() = %v (err %v), want %v", got, err, tc.want)
 			}
@@ -258,9 +258,9 @@ func TestFinalizeRunning_LeavingWorker(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("UpdateWorker: %v", err)
 	}
-	w := &ActorWorkflow{store: persistence}
+	w, _ := newWireCaptureWorkflow(t, persistence)
 
-	_, err = w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, 1)
+	_, err = w.finalizeRunning(ctx, resources.ActorRef{Atespace: "team-a", Name: "id1"}, nil, 1)
 	if got := apierror.Code(err); got != codes.Aborted {
 		t.Fatalf("finalizeRunning() = %v (err %v), want Aborted", got, err)
 	}
@@ -290,7 +290,7 @@ func TestFinalizeRunning_UnrecordableUploadStillRuns(t *testing.T) {
 	})
 	w := &ActorWorkflow{store: persistence}
 
-	got, err := w.finalizeRunning(ctx, ref, 1)
+	got, err := w.finalizeRunning(ctx, ref, nil, 1)
 	if err != nil {
 		t.Fatalf("finalizeRunning: %v", err)
 	}

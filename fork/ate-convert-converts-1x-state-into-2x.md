@@ -6,6 +6,7 @@ category: compat
 status: carried
 commits:
   - 'feat(ate-convert): convert the 1.x PostgreSQL rows into the 2.x schema'
+  - 'build(ci): an ate-convert image for the 1.x to 2.0 conversion'
 upstream:
   outcome: fork-only
   refs: [agent-substrate/substrate#3433]
@@ -31,6 +32,9 @@ WorkerPool, SandboxConfig and CSIDriverConfig to v1 storage. `--dry-run` inspect
 the database and snapshots (counts, per-actor hashes, trial restores) and is rejected for CRDs. Unexpected positional
 arguments are rejected before client loading. The 1.x protos are a frozen regenerated copy under `cmd/ateapi/forkconvert/internal/forkpb`
 (proto package `forkateapi`).
+The CircleCI publish builds `ate-convert` as an image of its own (`.circleci/Dockerfile` target `ate-convert` on
+distroless base, with the `ateconvert`-tagged `ateworker-gvisor`, the worker's runsc flags and the default
+SandboxConfig's runsc release checked against its sha256), one more `push-to-registries` job beside the line's images.
 
 ## Reason
 
@@ -43,3 +47,6 @@ directories in that state.
 2026-11-27: added at the re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`). The runsc path is proven
 only by a lab spike of one single-container durable snapshot (converted offline with 2.x's runsc and restored with
 every entry intact); the converter's own round trip runs in agentlab before any installation.
+
+2026-12-17: the image build (`build(ci): an ate-convert image for the 1.x to 2.0 conversion`) is named here: it exists only to run this converter and leaves with it.
+2026-12-17: `--volume-owner <uid>:<gid>` gives every entry of every durable volume that owner while the snapshot step converts it. A 2.x runtime that runs as another user than the 1.x one cannot write the volume otherwise: on the S7 lab the 1.x claude harness ran as root and the 2.x one as 65532, so every converted claude Session crashed on restore (`mkdir /data/kagent: permission denied`).
