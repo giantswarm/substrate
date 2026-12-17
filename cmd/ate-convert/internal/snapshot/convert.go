@@ -80,7 +80,11 @@ type Converter struct {
 	WorkDir string
 	// Asset is the sandbox asset the converted manifest records.
 	Asset Asset
-	Log   io.Writer
+	// VolumeOwner, when set, becomes the owner of every entry of every
+	// durable volume, for a 2.x runtime that runs as another user than the
+	// 1.x one that wrote the volume.
+	VolumeOwner *Owner
+	Log         io.Writer
 }
 
 func objectURI(uri resources.SnapshotURI, name string) string {
@@ -310,7 +314,10 @@ func (c *Converter) fetchTars(ctx context.Context, uri resources.SnapshotURI, fo
 				tars[vol] = p
 			}
 		}
-		return tars, os.Remove(all)
+		if err := os.Remove(all); err != nil {
+			return nil, err
+		}
+		return tars, c.ownTars(tars)
 	}
 	vols := make([]string, 0, len(perVolume))
 	for vol := range perVolume {
@@ -325,7 +332,20 @@ func (c *Converter) fetchTars(ctx context.Context, uri resources.SnapshotURI, fo
 			return nil, err
 		}
 	}
-	return tars, nil
+	return tars, c.ownTars(tars)
+}
+
+// ownTars gives every entry of the volume tars the configured owner.
+func (c *Converter) ownTars(tars map[string]string) error {
+	if c.VolumeOwner == nil {
+		return nil
+	}
+	for vol, p := range tars {
+		if err := chownTar(p, *c.VolumeOwner); err != nil {
+			return fmt.Errorf("volume %s: %w", vol, err)
+		}
+	}
+	return nil
 }
 
 // spec is the worker's fsconvert input.
