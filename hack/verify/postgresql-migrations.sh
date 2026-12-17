@@ -43,6 +43,10 @@ for migration in "${migrations[@]}"; do
     exit 1
   fi
   version=$((10#${BASH_REMATCH[1]}))
+  # Migration 2 is registered in Go for credential paths.
+  if (( expected == 2 )); then
+    expected=3
+  fi
   if (( version != expected )); then
     printf 'Expected PostgreSQL migration version %06d, but found %s.\n' "${expected}" "${name}" >&2
     exit 1

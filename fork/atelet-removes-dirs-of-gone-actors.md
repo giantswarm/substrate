@@ -3,7 +3,7 @@ id: atelet-removes-dirs-of-gone-actors
 fork: substrate
 theme: session-lifecycle
 category: bugfix
-status: dropped
+status: carried
 commits:
   - 'fix(atelet): remove the directories of actors gone from the control plane'
 upstream:
@@ -17,7 +17,7 @@ verified: 2026-12-08
 
 ## Change
 
-A new `WorkerService.ListGoneActors`, served to an atelet's own client certificate, names the actor UIDs of a request (at most 256) that no stored actor carries (`SELECT uid FROM actors WHERE uid = ANY($1)`); the answer is positive only, and a failed read answers for none. atelet runs a pass at start and every `--actor-dir-gc-period` (default `10m`, `0` disables it): it lists `/var/lib/ate/actors`, skips every entry not named by a UID and every actor whose leftover volumes a sweep still owns (`leftover-volumes.pb`), asks about the rest, and removes the directories of the actors named gone with `removeActorDirs`, as `Terminate` does, logging each; `--actor-dir-gc-dry-run` logs them without removing them. A failed call removes nothing.
+Atelet calls `WorkerService.ListGoneActors` with its own client certificate and node name. For up to 256 requested UIDs, the control plane confirms only those absent from the actors table across all atespaces and states. A non-unique UID index supports the lookup. Atelet checks at startup and every `--actor-dir-gc-period` (default `10m`, `0` disables it). It reclaims only confirmed UID directories, preserving snapshot tracker state and directories under a leftover-volume sweep. `--actor-dir-gc-dry-run` logs eligible directories. A failed or empty answer leaves the batch untouched.
 
 ## Reason
 
@@ -32,3 +32,5 @@ not opened yet: the upstream-ready change is on the branch `upstream/atelet-acto
 2026-11-27: not replayed at the re-pin onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): the reshape (atelet-local GC against `WorkerService.ListWorkerActorAssignments`, no `ListGoneActors` RPC) needs an atelet client of WorkerService that v1.0.1 lacks; invariant: never remove a uid the control plane lists, nor a suspended actor's node-local snapshot on this node. Recorded as open in the re-pin record (FORK.md).
 
 2026-12-08: still not ported on the v1.0.1 line: see the exit. Nothing is removed on the strength of an empty or failed answer; a port must treat only a positive "not this node's" answer as grounds, and never a directory that holds a snapshot-state file the tracker has not forgotten.
+
+2026-12-17: prepared on the 2.0 line, held until the S7 measurement

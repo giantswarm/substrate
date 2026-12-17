@@ -2992,6 +2992,10 @@ service WorkerService {
   // conflicts with the record; don't retry.
   rpc ReportActorSnapshotState(ReportActorSnapshotStateRequest) returns (ReportActorSnapshotStateResponse);
 
+  // ListGoneActors confirms which requested Actor UIDs are absent from the
+  // store. Atelet calls it with its own client certificate for its own node.
+  rpc ListGoneActors(ListGoneActorsRequest) returns (ListGoneActorsResponse);
+
   // ReportActorCrashed tells the control plane that the sandbox of an Actor
   // the calling Worker hosts died on its own. Nothing else notices: the
   // control plane only learns of a dead sandbox when an operation on the Actor
@@ -3266,6 +3270,32 @@ message ReportActorSnapshotStateRequest {
 }
 
 message ReportActorSnapshotStateResponse {}
+
+message ListGoneActorsRequest {
+  // The node whose local Actor directories are being checked.
+  //
+  // +k8s:required
+  // +k8s:format=k8s-long-name
+  string node_name = 1;
+
+  // Actor UIDs from the node's local directories.
+  //
+  // +k8s:required
+  // +k8s:maxItems=256
+  // +k8s:listType=set
+  // +k8s:eachVal=+k8s:format=k8s-uuid
+  repeated string actor_uids = 2;
+}
+
+message ListGoneActorsResponse {
+  // Requested UIDs that have no stored Actor in any state.
+  //
+  // +k8s:optional
+  // +k8s:maxItems=256
+  // +k8s:listType=set
+  // +k8s:eachVal=+k8s:format=k8s-uuid
+  repeated string gone_actor_uids = 1;
+}
 
 // ActorSnapshotState is what atelet holds for one Actor on its node. It
 // mirrors atelet's ActorSnapshotState, flattened: atelet's SnapshotReport

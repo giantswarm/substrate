@@ -1888,6 +1888,7 @@ const (
 	WorkerService_MintWorkerActorJwt_FullMethodName         = "/substrate.ateapi.v1.WorkerService/MintWorkerActorJwt"
 	WorkerService_RequestActorSuspend_FullMethodName        = "/substrate.ateapi.v1.WorkerService/RequestActorSuspend"
 	WorkerService_ReportActorSnapshotState_FullMethodName   = "/substrate.ateapi.v1.WorkerService/ReportActorSnapshotState"
+	WorkerService_ListGoneActors_FullMethodName             = "/substrate.ateapi.v1.WorkerService/ListGoneActors"
 	WorkerService_ReportActorCrashed_FullMethodName         = "/substrate.ateapi.v1.WorkerService/ReportActorCrashed"
 )
 
@@ -1988,6 +1989,9 @@ type WorkerServiceClient interface {
 	// node. Returns FAILED_PRECONDITION or INVALID_ARGUMENT when the report
 	// conflicts with the record; don't retry.
 	ReportActorSnapshotState(ctx context.Context, in *ReportActorSnapshotStateRequest, opts ...grpc.CallOption) (*ReportActorSnapshotStateResponse, error)
+	// ListGoneActors confirms which requested Actor UIDs are absent from the
+	// store. Atelet calls it with its own client certificate for its own node.
+	ListGoneActors(ctx context.Context, in *ListGoneActorsRequest, opts ...grpc.CallOption) (*ListGoneActorsResponse, error)
 	// ReportActorCrashed tells the control plane that the sandbox of an Actor
 	// the calling Worker hosts died on its own. Nothing else notices: the
 	// control plane only learns of a dead sandbox when an operation on the Actor
@@ -2073,6 +2077,16 @@ func (c *workerServiceClient) ReportActorSnapshotState(ctx context.Context, in *
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ReportActorSnapshotStateResponse)
 	err := c.cc.Invoke(ctx, WorkerService_ReportActorSnapshotState_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workerServiceClient) ListGoneActors(ctx context.Context, in *ListGoneActorsRequest, opts ...grpc.CallOption) (*ListGoneActorsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListGoneActorsResponse)
+	err := c.cc.Invoke(ctx, WorkerService_ListGoneActors_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -2186,6 +2200,9 @@ type WorkerServiceServer interface {
 	// node. Returns FAILED_PRECONDITION or INVALID_ARGUMENT when the report
 	// conflicts with the record; don't retry.
 	ReportActorSnapshotState(context.Context, *ReportActorSnapshotStateRequest) (*ReportActorSnapshotStateResponse, error)
+	// ListGoneActors confirms which requested Actor UIDs are absent from the
+	// store. Atelet calls it with its own client certificate for its own node.
+	ListGoneActors(context.Context, *ListGoneActorsRequest) (*ListGoneActorsResponse, error)
 	// ReportActorCrashed tells the control plane that the sandbox of an Actor
 	// the calling Worker hosts died on its own. Nothing else notices: the
 	// control plane only learns of a dead sandbox when an operation on the Actor
@@ -2227,6 +2244,9 @@ func (UnimplementedWorkerServiceServer) RequestActorSuspend(context.Context, *Re
 }
 func (UnimplementedWorkerServiceServer) ReportActorSnapshotState(context.Context, *ReportActorSnapshotStateRequest) (*ReportActorSnapshotStateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReportActorSnapshotState not implemented")
+}
+func (UnimplementedWorkerServiceServer) ListGoneActors(context.Context, *ListGoneActorsRequest) (*ListGoneActorsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListGoneActors not implemented")
 }
 func (UnimplementedWorkerServiceServer) ReportActorCrashed(context.Context, *ReportActorCrashedRequest) (*ReportActorCrashedResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReportActorCrashed not implemented")
@@ -2378,6 +2398,24 @@ func _WorkerService_ReportActorSnapshotState_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkerService_ListGoneActors_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGoneActorsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkerServiceServer).ListGoneActors(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkerService_ListGoneActors_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkerServiceServer).ListGoneActors(ctx, req.(*ListGoneActorsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _WorkerService_ReportActorCrashed_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ReportActorCrashedRequest)
 	if err := dec(in); err != nil {
@@ -2430,6 +2468,10 @@ var WorkerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReportActorSnapshotState",
 			Handler:    _WorkerService_ReportActorSnapshotState_Handler,
+		},
+		{
+			MethodName: "ListGoneActors",
+			Handler:    _WorkerService_ListGoneActors_Handler,
 		},
 		{
 			MethodName: "ReportActorCrashed",

@@ -79,6 +79,20 @@ func (p *Persistence) GetActor(ctx context.Context, actorRef resources.ActorRef)
 	return out, nil
 }
 
+const listExistingActorUIDs = `SELECT uid FROM actors WHERE uid = ANY($1)`
+
+func (p *Persistence) ListExistingActorUIDs(ctx context.Context, actorUIDs []string) ([]string, error) {
+	rows, err := p.pool.Query(ctx, listExistingActorUIDs, actorUIDs)
+	if err != nil {
+		return nil, fmt.Errorf("querying actor UIDs: %w", err)
+	}
+	existing, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("reading actor UIDs: %w", err)
+	}
+	return existing, nil
+}
+
 func (p *Persistence) UpdateActor(ctx context.Context, actorRef resources.ActorRef, precondition store.Precondition, mutate func(*ateapi.Actor) error) (*ateapi.Actor, error) {
 	if err := precondition.Validate(); err != nil {
 		return nil, err

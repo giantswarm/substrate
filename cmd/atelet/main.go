@@ -143,6 +143,8 @@ var (
 	snapshotDetachWorkers     = pflag.Int("snapshot-detach-workers", snapshottracker.DefaultDetachWorkers, "How many background detaches atelet runs at once.")
 	snapshotReportWorkers     = pflag.Int("snapshot-report-workers", snapshottracker.DefaultReportWorkers, "How many background snapshot state reports atelet runs at once.")
 	snapshotReportGiveUpAfter = pflag.Duration("snapshot-report-give-up-after", snapshottracker.DefaultReportGiveUpAfter, "How long after a background upload or detach atelet keeps retrying a failed snapshot state report before giving up on it.")
+	actorDirGCPeriod          = pflag.Duration("actor-dir-gc-period", 10*time.Minute, "How often to check for actor directories to reclaim. The first check runs at startup. 0 disables it.")
+	actorDirGCDryRun          = pflag.Bool("actor-dir-gc-dry-run", false, "Log actor directories eligible for reclamation without removing them.")
 )
 
 var _ imagecache.CandidateKeychain = credentialprovider.Chain(nil)
@@ -155,6 +157,9 @@ func main() {
 	}
 	ctx := context.Background()
 	serverboot.InitLogger()
+	if *actorDirGCPeriod < 0 {
+		serverboot.Fatal(ctx, "Invalid --actor-dir-gc-period", fmt.Errorf("must be >= 0"))
+	}
 	if err := serverboot.SetLogLevel(*logLevelFlag); err != nil {
 		serverboot.Fatal(ctx, "Invalid --log-level", err)
 	}
@@ -538,6 +543,10 @@ func main() {
 	}
 	if nodeName == "" {
 		serverboot.Fatal(ctx, "Failed to determine local node", fmt.Errorf("NODE_NAME must be set when --grpc-insecure is enabled"))
+	}
+
+	if workerService != nil && *actorDirGCPeriod > 0 {
+		go wmService.runActorDirGC(shutdownCtx, workerService, nodeName, *actorDirGCPeriod, *actorDirGCDryRun)
 	}
 
 	// SandboxConfigs and WorkerPools feed the workerSandboxSyncer: the pools

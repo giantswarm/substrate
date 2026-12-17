@@ -108,6 +108,11 @@ func ValidateMarkWorkerUnavailableRequest(ctx context.Context, req *ateapi.MarkW
 	return Validate_MarkWorkerUnavailableRequest(ctx, op, nil, req, nil)
 }
 
+func ValidateListGoneActorsRequest(ctx context.Context, req *ateapi.ListGoneActorsRequest) field.ErrorList {
+	op := operation.Operation{Type: operation.Create}
+	return Validate_ListGoneActorsRequest(ctx, op, nil, req, nil)
+}
+
 func ValidateReportActorSnapshotStateRequest(ctx context.Context, req *ateapi.ReportActorSnapshotStateRequest) field.ErrorList {
 	op := operation.Operation{Type: operation.Create}
 	errs := Validate_ReportActorSnapshotStateRequest(ctx, op, nil, req, nil)

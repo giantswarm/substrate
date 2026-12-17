@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protopath"
@@ -568,6 +569,47 @@ func runListOptionsContractTests(t *testing.T, setup func(t *testing.T) store.In
 
 func runActorContractTests(t *testing.T, setup func(t *testing.T) store.Interface) {
 	t.Helper()
+
+	t.Run("ListExistingActorUIDs", func(t *testing.T) {
+		s := setup(t)
+		ctx := t.Context()
+		mustCreateAtespace(t, s, "team-a")
+		mustCreateAtespace(t, s, "team-b")
+
+		suspended, err := s.CreateActor(ctx, newTestSuspendedActor("team-a", "actor-1"))
+		require.NoError(t, err)
+		other, err := s.CreateActor(ctx, newTestSuspendedActor("team-b", "actor-1"))
+		require.NoError(t, err)
+		suspendedUID, otherUID := suspended.GetMetadata().GetUid(), other.GetMetadata().GetUid()
+		requested := []string{suspendedUID, otherUID, foreignUID}
+
+		existing, err := s.ListExistingActorUIDs(ctx, requested)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{suspendedUID, otherUID}, existing)
+
+		ref := resources.ActorRefFromActor(suspended)
+		_, err = s.MarkActorForDeletion(ctx, ref, store.DeletePreconditions{}, nil)
+		require.NoError(t, err)
+		existing, err = s.ListExistingActorUIDs(ctx, requested)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{suspendedUID, otherUID}, existing)
+
+		_, err = s.DeleteActor(ctx, ref, store.DeletePreconditions{})
+		require.NoError(t, err)
+		recreated, err := s.CreateActor(ctx, newTestSuspendedActor("team-a", "actor-1"))
+		require.NoError(t, err)
+		require.NotEqual(t, suspendedUID, recreated.GetMetadata().GetUid())
+
+		existing, err = s.ListExistingActorUIDs(ctx, requested)
+		require.NoError(t, err)
+		require.Equal(t, []string{otherUID}, existing)
+
+		canceled, cancel := context.WithCancel(ctx)
+		cancel()
+		existing, err = s.ListExistingActorUIDs(canceled, requested)
+		require.ErrorIs(t, err, context.Canceled)
+		require.Empty(t, existing)
+	})
 
 	t.Run("GetActor_NotFound", func(t *testing.T) {
 		s := setup(t)

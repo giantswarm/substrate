@@ -80,6 +80,9 @@ type Interface interface {
 	// Fetches an actor by reference. Returns ErrNotFound if missing.
 	GetActor(ctx context.Context, actorRef resources.ActorRef) (*ateapi.Actor, error)
 
+	// ListExistingActorUIDs returns requested UIDs present in any atespace or state.
+	ListExistingActorUIDs(ctx context.Context, actorUIDs []string) ([]string, error)
+
 	// Lists actors in the given atespace (scoped scan), or across ALL atespaces if atespace is
 	// empty.
 	ListActors(ctx context.Context, atespace string, opts ListOptions) (ListResponse[*ateapi.Actor], error)
