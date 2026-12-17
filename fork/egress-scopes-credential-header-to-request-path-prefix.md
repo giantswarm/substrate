@@ -18,7 +18,7 @@ verified: 2026-12-11
 
 ## Change
 
-The API writes scoped replacements in `HttpRuleEffects.path_header_replacements`. Host-wide defaults are explicit entries in `replace_headers`. The converter groups existing 1.x credential headers by path, and the database migration does the same for stored v1.0.1 policies and template defaults. The gateway must support the new list before rollout. [Upstream proposal](https://github.com/agent-substrate/substrate/pull/4493) and [gateway reader](https://github.com/giantswarm/agentgateway-upstream/pull/156).
+The API writes scoped replacements in `HttpRuleEffects.path_header_replacements`. Host-wide defaults are explicit entries in `replace_headers`. The converter groups existing 1.x credential headers by path, and the database migration does the same for stored v1.0.1 policies and template defaults. The agentgateway pin `3.0.0-rc.1` includes the [gateway reader](https://github.com/giantswarm/agentgateway-upstream/pull/156) for the [upstream proposal](https://github.com/agent-substrate/substrate/pull/4493).
 
 ## Reason
 
@@ -36,4 +36,4 @@ proposed in [agent-substrate/substrate#2541](https://github.com/agent-substrate/
 
 2026-10-20, decided on internal issue 38652, comment 6301541135: class 6 fork-only until 2026-11-17; destination agent-substrate/substrate#2541, where the smaller scheme-keyed shape (several entries per header chosen by the prefix the request carries, no new field, no path parsing) was posted on 2026-10-20; acceptance uncertain (the API was called locked on #2515, two proto renames merged after it); no standard fits, neither dataplane has a path input; first step rework #2515 if accepted; branch `upstream/egress-credential-path-prefix` @ `35009eff8`; test `TestActorEgressCredentialInjection`; depends on no theme; owner unassigned; draft: internal issue 38652, comment 6301545833.
 
-2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): `CredentialHeader.path_prefix = 5` on `substrate.ateapi.v1` (free at v1.0.1), validation and `internal/egresspolicy` matcher; enforcement is the agentgateway line's (3.0.0). The encoded-slash and contract follow-ups are folded in..
+2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`) with `CredentialHeader.path_prefix = 5` on `substrate.ateapi.v1`, validation and the `internal/egresspolicy` matcher. The encoded-slash and contract follow-ups are folded in.
