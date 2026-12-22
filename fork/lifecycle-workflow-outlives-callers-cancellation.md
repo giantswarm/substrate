@@ -3,15 +3,15 @@ id: lifecycle-workflow-outlives-callers-cancellation
 fork: substrate
 theme: session-lifecycle
 category: bugfix
-status: carried
+status: dropped
 commits:
   - 'ateapi: a lifecycle workflow outlives its caller''s cancellation; chart: the router''s request-parking budget covers a cold restore'
 upstream:
-  outcome: to-file
-  refs: [agent-substrate/substrate#1383, agent-substrate/substrate#1761, agent-substrate/substrate#1914, agent-substrate/substrate#646, agent-substrate/substrate#991]
-  exit: upstream PR
+  outcome: superseded
+  refs: [kagent-dev/kagent#3860, agent-substrate/substrate#4225, agent-substrate/substrate#4356, agent-substrate/substrate#1383, agent-substrate/substrate#1761, agent-substrate/substrate#1914, agent-substrate/substrate#646, agent-substrate/substrate#991]
+  exit: "Dropped on 2026-12-22, following upstream: a Resume or Suspend runs under its caller's context again, so a cancelled resume frees the Actor's lease and kagent v1.0.x deletes the Session (upstream's TestSessionDeletionAfterInterruptedResume); upstream makes the cancelled resume safe to retry (agent-substrate/substrate#4225, #4356) and kagent recovers it (kagent-dev/kagent#3860, from the 1.1 re-pin on). The fixup that reverts it folds the commit away at the next re-pin"
 depends_on: []
-verified: 2026-11-27
+verified: 2026-12-22
 ---
 # A lifecycle workflow outlives its caller's cancellation
 
@@ -30,3 +30,5 @@ to file: the upstream-shaped patch is branch [`upstream/actor-lifecycle-budgets`
 `76a6abc8`, [#22](https://github.com/giantswarm/substrate/pull/22) (rebase-merged 2026-09-12); also [#201](https://github.com/giantswarm/substrate/pull/201) (`fix(ateapi): finish suspends and pauses whose replica died`)
 
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`): `acquireActorLease` uses `context.WithoutCancel`; the parking budget is upstream's (`values.yaml:153` 60s). Not replayed: the stuck-SUSPENDING scan (`fix(ateapi): finish suspends and pauses whose replica died`), which needs a transition reconciler..
+
+2026-12-22: dropped, following upstream. The detached workflow kept the Actor's lease for up to `--actor-workflow-deadline` after the router gave up, so kagent v1.0.x's delete of a Session whose resume was interrupted answered `Unavailable` (Substrate's `Aborted: another operation is in progress`) until the resume ended, which upstream's `TestSessionDeletionAfterInterruptedResume` refuses. The reason it was carried, the router's 5 s parking budget cancelling a cold restore, left with v1.0.1 (60 s, `values.yaml:153`), and the line keeps `--actor-restore-budget`. A `fixup!` commit reverts the change; the next re-pin folds both into an empty commit and drops it.
