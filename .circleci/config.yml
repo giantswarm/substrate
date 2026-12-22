@@ -37,7 +37,7 @@
 version: 2.1
 
 orbs:
-  architect: giantswarm/architect@10.10.0
+  architect: giantswarm/architect@10.21.0
 
 parameters:
   agentgateway-image:
