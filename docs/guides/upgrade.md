@@ -342,6 +342,9 @@ What changes for consumers in the same rollout:
   `atelet.registryCredentialSecrets`, `atelet.priorityClassName`, `ateApi.*` (was `ateApiServer.*`),
   `atenetEgress.agentgateway.resources`, `atenetEgress.extraCredentialProviders`; `postgres-ca-pool` must exist for
   `substrate-podcert`.
+- `atenetEgress.upstreamTrust.caBundle` is gone: put the public roots and your CA in a ConfigMap of the release namespace
+  and name it in `atenetEgress.upstreamCABundle.configMap`. The bundle replaces the gateway's public roots, so refresh
+  them in the bundle when the gateway image changes.
 
 Steps, in order (each refuses to start when the previous one is not done):
 
