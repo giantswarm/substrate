@@ -1,0 +1,142 @@
+# Copyright 2026 The Agent Substrate Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Fork (giantswarm/substrate): time-boxed acceptances of image-scan findings
+# the line cannot fix itself (the CircleCI pipeline scans every own image; a
+# fixable HIGH/CRITICAL finding in the line's own code is never listed here:
+# bump the module, upstream first). Each entry names the paths it covers, so
+# it never hides the same finding in another binary, and an expiry; an expired
+# entry fails the scan again and is re-triaged, never just extended.
+
+vulnerabilities:
+  - id: CVE-2026-116587
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-46680
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-53488
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-53489
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-53492
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-78661
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-84304
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-84445
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-95837
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-97044
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-97048
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-97049
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-97050
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: CVE-2026-97053
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.
+  - id: GHSA-hrxh-6v49-42gf
+    paths: ["opt/ate-convert/gvisor/**"]
+    expired_at: 2027-01-31
+    statement: >-
+      gVisor's release build of runsc and its helpers, bundled in ate-convert
+      at the 2.x default SandboxConfig release; gVisor 20261222.0 still builds
+      them with go1.27.4 and the flagged modules. Move to the first gVisor
+      release built with the fixes.

@@ -576,8 +576,10 @@ here:
 | **v0.0.27-gs.9** (2026-09-13, tag on `36d00f80` = gs.8 + #30: the gVisor worker's terminate collects a workload whose runsc containers are already gone (`1dd5d1fb` — `cleanupContainers` lists the containers runsc knows and checks and deletes only those; a delete that fails after removing its container counts as done), with its ledger row) | v0.0.26 | images `ateapi` `sha256:cb267526…`, `atecontroller` `sha256:f2c845ab…`, `atelet` `sha256:0882ecb1…`, `atenet` `sha256:72939cda…`, `podcertcontroller` `sha256:d3eab8cc…`, `ateom-gvisor` `sha256:2240d996…` (linux/amd64 + arm64); charts `substrate` `sha256:bb6ba693…`, `substrate-crds` `sha256:09e363c6…`; dataplane `ghcr.io/giantswarm/agentgateway-upstream/agentgateway:v1.5.1-gs.2`; [run 34783226348](https://github.com/giantswarm/substrate/actions/runs/34783226348), every scan clean |
 **Scans.** Every own image is scanned with Trivy (HIGH and CRITICAL, fixable only) after the push and before the
 charts that reference it are published. A fixable finding fails the publish: bump the module (upstream first) or,
-when upstream has no fix, add a time-boxed entry to `.trivyignore` (`CVE-… exp:YYYY-MM-DD # reason, tracking
-issue`) — an expired entry fails again and is re-triaged, not extended. The agentgateway image is scanned
+when upstream has no fix, add a time-boxed entry to `.trivyignore.yaml` (Trivy's YAML ignore file: the finding's
+`id`, the `paths` it covers, `expired_at` and a `statement` with the reason) — an expired entry fails again and is
+re-triaged, not extended. The gVisor release `ate-convert` bundles (`opt/ate-convert/gvisor/`) is gVisor's own build,
+which the line cannot rebuild; its findings are accepted there alone, until the first gVisor release built with the fixes. The agentgateway image is scanned
 report-only here: it is the agentgateway line's build, its scan gates its own publish and a finding is fixed there. `govulncheck` covers the Go module graph on every push, pull
 request and weekly.
 

@@ -96,13 +96,13 @@ jobs:
           name: Scan every image
           # Own images gate the charts: a fixable HIGH or CRITICAL finding
           # fails the publish (fix it — bump the module, or time-box it in
-          # .trivyignore with an expiry when upstream has no fix). The
+          # .trivyignore.yaml with an expiry when upstream has no fix). The
           # agentgateway image is the Giant Swarm line's build and reports
           # only here: its scan gates its own publish in
           # giantswarm/agentgateway-upstream, and a finding is fixed there.
           # Trivy runs from its image on the remote docker engine, one
           # container per image sharing one database cache; a bind mount does
-          # not reach a remote engine, so .trivyignore is copied in.
+          # not reach a remote engine, so .trivyignore.yaml is copied in.
           # image-refs.txt (`<name> <repository>@<digest>`) records what was
           # scanned, by digest, as the run's artifact.
           no_output_timeout: 20m
@@ -126,8 +126,8 @@ jobs:
               docker create --name "trivy-${name}" \
                 -e TRIVY_DB_REPOSITORY -e TRIVY_CACHE_DIR=/cache -v trivy-cache:/cache \
                 "${TRIVY_IMAGE}" image --severity CRITICAL,HIGH --ignore-unfixed \
-                --ignorefile /.trivyignore --exit-code "${exit_code}" --format table "${ref}" > /dev/null
-              docker cp .trivyignore "trivy-${name}:/.trivyignore"
+                --ignorefile /.trivyignore.yaml --exit-code "${exit_code}" --format table "${ref}" > /dev/null
+              docker cp .trivyignore.yaml "trivy-${name}:/.trivyignore.yaml"
               if ! docker start --attach "trivy-${name}"; then
                 echo "ERROR: ${name} carries a fixable HIGH or CRITICAL finding" >&2
                 failed=1
