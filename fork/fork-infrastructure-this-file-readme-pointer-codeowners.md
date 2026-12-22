@@ -43,3 +43,5 @@ the `giantswarm` branch history; also [#568](https://github.com/giantswarm/subst
 2026-12-22: the scan's ignore file is Trivy's YAML form, `.trivyignore.yaml`, so an accepted finding names the paths it covers; it accepts the findings of gVisor's release build bundled in `ate-convert` (`opt/ate-convert/gvisor/**`: Go 1.27.4 stdlib, containerd, grpc, go-jose and x/net, still in gVisor 20261222.0) until 2027-01-31, where the v2.0.0-rc.2 scan stopped the chart publish.
 
 2026-12-22: the architect orb moves from 10.10.0 to 10.21.0 for giantswarm/architect-orb#1006: an image whose digest a release reproduces finds its Rekor entry already logged, and 10.10.0 then skipped the signature and attestation and failed its verify (ate-idp-server, ateworker-gvisor and objectstore-plugin at the first v2.0.0-rc.1 publish); 10.21.0 checks the registry and signs again.
+
+2026-12-22: the publish pushes and signs `substrate-podcert` and `substrate-atelet` beside `substrate-crds` and `substrate`, their images stamped the same way: on v1.0.1 the pod certificate controller and atelet are charts of their own, and agent-platform installs all four.

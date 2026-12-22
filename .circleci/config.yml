@@ -159,6 +159,7 @@ jobs:
           command: |
             set -o errexit -o nounset -o pipefail
             VERSION=$(cat .build_version)
+            CHARTS="substrate-crds substrate substrate-podcert substrate-atelet"
             values=charts/substrate/values.yaml
             # The agentgateway stamp anchors on the key, not on upstream's value:
             # upstream moves that value between pins.
@@ -169,25 +170,31 @@ jobs:
               echo "ERROR: ${values} images.agentgateway differs from the agentgateway-image parameter (${AGENTGATEWAY_IMAGE}); move both together" >&2
               exit 1
             fi
+            sed -i -e "s|^  agentgateway: .*$|  agentgateway: ${AGENTGATEWAY_IMAGE}|" "${values}"
+            grep -q "^  agentgateway: ${AGENTGATEWAY_IMAGE}$" "${values}"
             # image.registry is the host and image.repository the path (the
             # chart's registry/repository split); the component name follows.
-            sed -i \
-              -e "s|^  registry: ghcr.io$|  registry: ${REGISTRY%%/*}|" \
-              -e "s|^  repository: kagent-dev/substrate$|  repository: ${REGISTRY#*/}|" \
-              -e "s|^  tag: \"\"$|  tag: \"${VERSION}\"|" \
-              -e "s|^  agentgateway: .*$|  agentgateway: ${AGENTGATEWAY_IMAGE}|" \
-              "${values}"
-            grep -q "^  registry: ${REGISTRY%%/*}$" "${values}"
-            grep -q "^  repository: ${REGISTRY#*/}$" "${values}"
-            grep -q "^  tag: \"${VERSION}\"$" "${values}"
-            grep -q "^  agentgateway: ${AGENTGATEWAY_IMAGE}$" "${values}"
-            if grep -n "kagent-dev/substrate" "${values}"; then
-              echo "ERROR: ${values} still references upstream's registry after stamping" >&2
-              exit 1
-            fi
+            # atelet and the pod certificate controller are charts of their own
+            # on v1.0.1, which the platform installs beside substrate.
+            for chart in ${CHARTS}; do
+              chart_values="charts/${chart}/values.yaml"
+              if [ "${chart}" = substrate-crds ]; then continue; fi
+              sed -i \
+                -e "s|^  registry: ghcr.io$|  registry: ${REGISTRY%%/*}|" \
+                -e "s|^  repository: kagent-dev/substrate$|  repository: ${REGISTRY#*/}|" \
+                -e "s|^  tag: \"\"$|  tag: \"${VERSION}\"|" \
+                "${chart_values}"
+              grep -q "^  registry: ${REGISTRY%%/*}$" "${chart_values}"
+              grep -q "^  repository: ${REGISTRY#*/}$" "${chart_values}"
+              grep -q "^  tag: \"${VERSION}\"$" "${chart_values}"
+              if grep -n "kagent-dev/substrate" "${chart_values}"; then
+                echo "ERROR: ${chart_values} still references upstream's registry after stamping" >&2
+                exit 1
+              fi
+            done
 
             mkdir -p dist
-            for chart in substrate-crds substrate; do
+            for chart in ${CHARTS}; do
               helm package "charts/${chart}" --destination dist --version "${VERSION}" --app-version "${VERSION}"
             done
 
@@ -200,7 +207,7 @@ jobs:
 
             : > chart-refs.txt
             : > /tmp/.cosign_refs
-            for chart in substrate-crds substrate; do
+            for chart in ${CHARTS}; do
               out=$(helm push "dist/${chart}-${VERSION}.tgz" "oci://${REGISTRY}/helm" 2>&1)
               echo "${out}"
               digest=$(printf '%s\n' "${out}" | sed -n 's/^Digest: //p')
