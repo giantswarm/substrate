@@ -47,3 +47,5 @@ the `giantswarm` branch history; also [#568](https://github.com/giantswarm/subst
 2026-12-22: the publish pushes and signs `substrate-podcert` and `substrate-atelet` beside `substrate-crds` and `substrate`, their images stamped the same way: on v1.0.1 the pod certificate controller and atelet are charts of their own, and agent-platform installs all four.
 
 2026-12-22: `.github/workflows/release-preflight.yaml` runs the release path on pull requests and `sync/**` pushes, with `.github/scripts/release-charts.sh` shared with the charts job: every chart stamped, packaged and checked for non-gsoci images, every image built and scanned with the publish gate. The v2.0.0 candidates failed after their tags on the scan, the signing and the missing charts, each found only then.
+
+2026-12-22: the publish builds, scans and signs `ateworker-microvm` beside `ateworker-gvisor` (the push and validate jobs, `COMPONENTS` and the Dockerfile stage), so a micro-VM `WorkerPool` and the kagent line's micro-VM e2e lanes run the line's own worker.

@@ -18,7 +18,7 @@
 # (or `-rc.N`) as the release `X.Y.Z` (FORK.md, "Publishing"). The images
 # the agent platform runs (ateapi, atecontroller, atelet, atenet,
 # podcertcontroller, ateworker-gvisor, kubernetes-secrets, ate-idp-server,
-# objectstore-plugin) and ate-convert are one architect/push-to-registries job
+# objectstore-plugin), ateworker-microvm and ate-convert are one architect/push-to-registries job
 # each: built from .circleci/Dockerfile for linux/amd64 and linux/arm64,
 # signed with the organisation's CircleCI identity, with provenance and an
 # SBOM, the index annotated with the upstream pin. The version is the orb's
@@ -82,7 +82,7 @@ jobs:
     # (.build_version, from the workspace).
     environment: &publish-environment
       REGISTRY: gsoci.azurecr.io/giantswarm/substrate
-      COMPONENTS: ateapi atecontroller atelet atenet podcertcontroller ateworker-gvisor kubernetes-secrets ate-idp-server objectstore-plugin ate-convert
+      COMPONENTS: ateapi atecontroller atelet atenet podcertcontroller ateworker-gvisor ateworker-microvm kubernetes-secrets ate-idp-server objectstore-plugin ate-convert
       AGENTGATEWAY_IMAGE: << pipeline.parameters.agentgateway-image >>
       TRIVY_IMAGE: gsoci.azurecr.io/giantswarm/trivy:0.74.0
       # The trivy database mirrors, tried in order (ghcr rate-limits anonymous pulls).
@@ -247,6 +247,14 @@ workflows:
           persist-build-version: false
       - architect/push-to-registries:
           <<: *publish-push
+          name: push-ateworker-microvm
+          image: giantswarm/substrate/ateworker-microvm
+          # The micro-VM worker, so a WorkerPool of the microvm sandbox class
+          # runs the line's own build.
+          build-args: COMPONENT=ateworker-microvm
+          persist-build-version: false
+      - architect/push-to-registries:
+          <<: *publish-push
           name: push-kubernetes-secrets
           image: giantswarm/substrate/kubernetes-secrets
           # The credential provider the egress gateway injects Secret-backed
@@ -285,6 +293,7 @@ workflows:
             - push-atenet
             - push-podcertcontroller
             - push-ateworker-gvisor
+            - push-ateworker-microvm
             - push-kubernetes-secrets
             - push-ate-idp-server
             - push-objectstore-plugin
@@ -347,6 +356,12 @@ workflows:
           name: build-ateworker-gvisor
           image: giantswarm/substrate/ateworker-gvisor
           build-args: COMPONENT=ateworker-gvisor
+          persist-build-version: false
+      - architect/push-to-registries:
+          <<: *validate-push
+          name: build-ateworker-microvm
+          image: giantswarm/substrate/ateworker-microvm
+          build-args: COMPONENT=ateworker-microvm
           persist-build-version: false
       - architect/push-to-registries:
           <<: *validate-push

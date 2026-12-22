@@ -71,6 +71,9 @@ COPY cmd/ateworker-gvisor/kodata /var/run/ko
 ENV KO_DATA_PATH=/var/run/ko
 ENTRYPOINT ["/ko-app/ateworker-gvisor"]
 
+FROM runtime AS ateworker-microvm
+ENTRYPOINT ["/ko-app/ateworker-microvm"]
+
 FROM runtime AS objectstore-plugin
 ENTRYPOINT ["/ko-app/objectstore-plugin"]
 

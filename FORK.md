@@ -469,12 +469,11 @@ is removed before it lands.
 | Artifact | Name |
 |---|---|
 | Control plane and node images | `gsoci.azurecr.io/giantswarm/substrate/{ateapi,atecontroller,atelet,atenet,podcertcontroller,kubernetes-secrets}:<version>` (the last is `cmd/credential-provider/kubernetes-secrets`, the chart's `k8s-credential-provider` the egress gateway injects Secret-backed credentials from; `COMPONENT_PATH` names its source directory) — linux/amd64 + linux/arm64, `.circleci/Dockerfile` with `COMPONENT=<name>`: `./cmd/<name>` compiled as ko compiles it (`CGO_ENABLED=0`, `-trimpath`, the vendored modules, the VCS revision embedded) at `/ko-app/<name>` on the distroless base `.ko.yaml` pins, `/ko-app` on `PATH`, the binary the ENTRYPOINT; the index signed, with provenance and SBOM |
-| Worker image | `gsoci.azurecr.io/giantswarm/substrate/ateom-gvisor:<version>` — the `WorkerPool.spec.workerImage` of the platform's pool, built the same way; the index signed |
+| Worker images | `gsoci.azurecr.io/giantswarm/substrate/{ateworker-gvisor,ateworker-microvm}:<version>` — the `WorkerPool.spec.workerImage` of a pool of each sandbox class, built the same way; the index signed. The platform runs gVisor pools; the micro-VM worker is published so a micro-VM pool, and the kagent line's micro-VM e2e lanes, run the line's own build |
 | agentgateway | not built or mirrored here: `images.agentgateway` is stamped to a **release of the Giant Swarm line of agentgateway**, published by that line from CircleCI under its own gsoci path — `gsoci.azurecr.io/giantswarm/agentgateway-upstream/agentgateway:<X.Y.Z>` (how it gets there is that line's `FORK.md`), the `agentgateway-image` parameter of `.circleci/config.yml` — which atenet-router and atenet-egress run ([giantswarm/agentgateway-upstream `FORK.md`](https://github.com/giantswarm/agentgateway-upstream/blob/giantswarm/FORK.md)) |
 | Charts | `oci://gsoci.azurecr.io/giantswarm/substrate/helm/{substrate-crds,substrate,substrate-podcert,substrate-atelet}:<version>` — `image.registry`, `image.repository` and `image.tag` stamped to this registry, `images.agentgateway` to the agentgateway line's release; `version` = `appVersion` = the image tag; each chart signed. On v1.0.1 the pod certificate controller and atelet are charts of their own, which the platform installs beside `substrate` (its `atelet.enabled: false`) |
 
-Not published from here: `ateom-microvm` and the demo images
-(the platform runs gVisor workers only),
+Not published from here: the demo images,
 `kubectl-ate` binaries (use upstream's release), PyPI packages. Third-party images are upstream's pins — the same
 tags and digests — under their `gsoci.azurecr.io/giantswarm/…` copies (`postgres`, `rustfs`, `busybox`, the
 agentgateway line's release, `aws-cli`; the carried patches above).
