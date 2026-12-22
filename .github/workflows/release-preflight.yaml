@@ -22,7 +22,7 @@
 
 name: release-preflight
 
-on:
+"on":
   pull_request:
     branches: [giantswarm, 'release-*']
   push:
@@ -57,7 +57,10 @@ jobs:
       - id: images
         name: Read the images CircleCI builds and publishes
         run: |
-          images="$(yq -o=json 'explode(.) | [.workflows.validate.jobs[] | select(has("architect/push-to-registries")) | ."architect/push-to-registries" | {"component": (.image | split("/") | .[-1]), "build_args": .["build-args"]}]' .circleci/config.yml | jq -c .)"
+          query='explode(.) | [.workflows.validate.jobs[]
+            | select(has("architect/push-to-registries")) | ."architect/push-to-registries"
+            | {"component": (.image | split("/") | .[-1]), "build_args": .["build-args"]}]'
+          images="$(yq -o=json "${query}" .circleci/config.yml | jq -c .)"
           validated="$(jq -r '.[].component' <<<"${images}" | sort)"
           published="$(yq 'explode(.) | .jobs.scan.environment.COMPONENTS' .circleci/config.yml | tr ' ' '\n' | sort)"
           if [ "${validated}" != "${published}" ]; then
