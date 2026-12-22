@@ -1,0 +1,116 @@
+# Copyright 2026 The Agent Substrate Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: egress gateway backend TLS for private CAs
+templates:
+- atenet-egress.yaml
+set:
+  credentialProvider:
+    enabled: true
+  atenetEgress:
+    backendTLS:
+    - hostnames: ["vllm.models.svc", "*.corp.example"]
+      caCertificateRefs:
+      - kind: ConfigMap
+        name: corp-ca
+    - hostnames: ["lab.example"]
+      caCertificateRefs:
+      - name: corp-ca
+        key: lab.pem
+tests:
+- it: verifies a listed origin against its CA only, with the same egress policy
+  documentSelector:
+    path: kind
+    value: ConfigMap
+  asserts:
+  - matchRegex:
+      path: data["config.yaml"]
+      pattern: '(?s)- hostnames: \["vllm.models.svc","\*.corp.example"\]\s+backends:\s+- dynamic: \{\}\s+policies:\s+backendTLS:\s+root: /run/egress-backend-tls/corp-ca/ca.crt\s+policies:\s+substrateEgress:.*?credentialProviders:'
+  - matchRegex:
+      path: data["config.yaml"]
+      pattern: 'root: /run/egress-backend-tls/corp-ca/lab.pem'
+- it: verifies every other origin against the public roots
+  documentSelector:
+    path: kind
+    value: ConfigMap
+  asserts:
+  - matchRegex:
+      path: data["config.yaml"]
+      pattern: '(?s)lab.pem.*?\n\s*- backends:\s+- dynamic: \{\}\s+policies:\s+backendTLS:\s+root: /etc/ssl/certs/ca-certificates.crt'
+- it: mounts each ConfigMap once, whole, so kubelet's updates reach the gateway
+  documentSelector:
+    path: kind
+    value: Deployment
+  asserts:
+  - contains:
+      path: spec.template.spec.volumes
+      content:
+        name: backend-tls-9d19a2184b
+        configMap:
+          name: corp-ca
+  - contains:
+      path: spec.template.spec.containers[0].volumeMounts
+      content:
+        name: backend-tls-9d19a2184b
+        mountPath: /run/egress-backend-tls/corp-ca
+        readOnly: true
+  - lengthEqual:
+      path: spec.template.spec.volumes
+      count: 6
+- it: adds no route or volume by default
+  set:
+    atenetEgress:
+      backendTLS: []
+  asserts:
+  - notMatchRegex:
+      path: data["config.yaml"]
+      pattern: 'hostnames:|egress-backend-tls'
+    documentSelector:
+      path: kind
+      value: ConfigMap
+  - lengthEqual:
+      path: spec.template.spec.volumes
+      count: 5
+    documentSelector:
+      path: kind
+      value: Deployment
+- it: refuses an IP address
+  set:
+    atenetEgress:
+      backendTLS:
+      - hostnames: ["10.0.0.1"]
+        caCertificateRefs: [{name: corp-ca}]
+  asserts:
+  - failedTemplate:
+      errorMessage: 'atenetEgress.backendTLS[0]: hostname "10.0.0.1" is an IP address; name the origin by its DNS name'
+- it: refuses a hostname two entries list
+  set:
+    atenetEgress:
+      backendTLS:
+      - hostnames: ["a.example"]
+        caCertificateRefs: [{name: one}]
+      - hostnames: ["a.example"]
+        caCertificateRefs: [{name: two}]
+  asserts:
+  - failedTemplate:
+      errorMessage: 'atenetEgress.backendTLS[1]: hostname "a.example" is already listed by another entry'
+- it: refuses anything but exactly one core ConfigMap
+  set:
+    atenetEgress:
+      backendTLS:
+      - hostnames: ["a.example"]
+        caCertificateRefs: [{kind: Secret, name: one}]
+  asserts:
+  - failedTemplate:
+      errorMessage: 'atenetEgress.backendTLS[0]: caCertificateRefs[0] must be a core ConfigMap'

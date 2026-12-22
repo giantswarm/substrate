@@ -342,6 +342,8 @@ What changes for consumers in the same rollout:
   `atelet.registryCredentialSecrets`, `atelet.priorityClassName`, `ateApi.*` (was `ateApiServer.*`),
   `atenetEgress.agentgateway.resources`, `atenetEgress.extraCredentialProviders`; `postgres-ca-pool` must exist for
   `substrate-podcert`.
+- `atenetEgress.upstreamTrust.caBundle` is gone: list each origin under a private CA in `atenetEgress.backendTLS`
+  with its hostnames and a ConfigMap holding its CA. Those hosts trust that CA only; every other host keeps the public roots.
 
 Steps, in order (each refuses to start when the previous one is not done):
 

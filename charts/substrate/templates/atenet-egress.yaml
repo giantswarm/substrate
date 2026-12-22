@@ -67,34 +67,31 @@ data:
           cert: /run/egress-mitm/tls.crt
           key: /run/egress-mitm/tls.key
         routes:
+        {{- range (include "substrate.egressBackendTLS" . | fromYamlArray) }}
+        # Origins under atenetEgress.backendTLS: their CA only, not the public roots.
+        - hostnames: {{ toJson .hostnames }}
+          backends:
+          - dynamic: {}
+            policies:
+              backendTLS:
+                root: {{ .root }}
+          policies:
+{{- include "substrate.egressRoutePolicies" $ | nindent 12 }}
+        {{- end }}
         - backends:
           - dynamic: {}
             policies:
               backendTLS:
                 root: /etc/ssl/certs/ca-certificates.crt
           policies:
-            substrateEgress:
-              host: {{ include "substrate.fullname" (list "api" .) }}.{{ .Release.Namespace }}.svc:443
-              policies:
-                backendTLS:
-                  cert: /run/podidentity.podcert.ate.dev/credential-bundle.pem
-                  key: /run/podidentity.podcert.ate.dev/credential-bundle.pem
-                  root: /run/servicedns.podcert.ate.dev/trust-bundle.pem
-{{- include "substrate.credentialProviders" . | nindent 14 }}
+{{- include "substrate.egressRoutePolicies" . | nindent 12 }}
       - protocol: HTTP
         routes:
         - backends:
           - dynamic:
               target: 'destination.address + ":" + string(destination.port)'
           policies:
-            substrateEgress:
-              host: {{ include "substrate.fullname" (list "api" .) }}.{{ .Release.Namespace }}.svc:443
-              policies:
-                backendTLS:
-                  cert: /run/podidentity.podcert.ate.dev/credential-bundle.pem
-                  key: /run/podidentity.podcert.ate.dev/credential-bundle.pem
-                  root: /run/servicedns.podcert.ate.dev/trust-bundle.pem
-{{- include "substrate.credentialProviders" . | nindent 14 }}
+{{- include "substrate.egressRoutePolicies" . | nindent 12 }}
       - protocol: TLS
         tcpRoutes:
         - backends:
@@ -174,6 +171,11 @@ spec:
         - name: actor-id-ca-certs
           mountPath: /run/actor-id-ca-certs
           readOnly: true
+        {{- range (include "substrate.egressBackendTLSConfigMaps" . | fromYamlArray) }}
+        - name: {{ .volume }}
+          mountPath: {{ .mountPath }}
+          readOnly: true
+        {{- end }}
       volumes:
       - name: egress-mitm
         secret:
@@ -217,6 +219,11 @@ spec:
       - name: actor-id-ca-certs
         secret:
           secretName: actor-id-ca-certs
+      {{- range (include "substrate.egressBackendTLSConfigMaps" . | fromYamlArray) }}
+      - name: {{ .volume }}
+        configMap:
+          name: {{ .name }}
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service

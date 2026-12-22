@@ -263,6 +263,81 @@ definition so the fallback cannot drift between pods.
 {{- end }}
 
 {{/*
+The policy every egress route carries: actor authorization and credential
+injection by ate-api, then the credential providers.
+*/}}
+{{- define "substrate.egressRoutePolicies" -}}
+substrateEgress:
+  host: {{ include "substrate.fullname" (list "api" .) }}.{{ .Release.Namespace }}.svc:443
+  policies:
+    backendTLS:
+      cert: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+      key: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+      root: /run/servicedns.podcert.ate.dev/trust-bundle.pem
+{{- include "substrate.credentialProviders" . | nindent 2 }}
+{{- end }}
+
+{{/*
+atenetEgress.backendTLS, validated, as a YAML list of {hostnames, configMap,
+key, root}. The fields follow Gateway API's BackendTLSPolicy: a hostname is a
+DNS name or a leading-label wildcard, never an IP, and is listed once; each
+entry has exactly one caCertificateRefs item, a ConfigMap of the release
+namespace (key defaults to ca.crt), mounted whole so kubelet's updates reach
+the gateway, which reloads the file.
+*/}}
+{{- define "substrate.egressBackendTLS" -}}
+{{- $out := list -}}
+{{- $seen := dict -}}
+{{- range $i, $e := .Values.atenetEgress.backendTLS -}}
+{{- $where := printf "atenetEgress.backendTLS[%d]" $i -}}
+{{- if not $e.hostnames -}}
+{{- fail (printf "%s: hostnames must list at least one hostname" $where) -}}
+{{- end -}}
+{{- range $e.hostnames -}}
+{{- if not (regexMatch "^(\\*\\.)?[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*$" (toString .)) -}}
+{{- fail (printf "%s: hostname %q is not a lowercase DNS name or *.wildcard" $where (toString .)) -}}
+{{- end -}}
+{{- if regexMatch "^[0-9.]+$" (toString .) -}}
+{{- fail (printf "%s: hostname %q is an IP address; name the origin by its DNS name" $where (toString .)) -}}
+{{- end -}}
+{{- if hasKey $seen (toString .) -}}
+{{- fail (printf "%s: hostname %q is already listed by another entry" $where (toString .)) -}}
+{{- end -}}
+{{- $_ := set $seen (toString .) true -}}
+{{- end -}}
+{{- if ne (len ($e.caCertificateRefs | default list)) 1 -}}
+{{- fail (printf "%s: caCertificateRefs needs exactly one ConfigMap" $where) -}}
+{{- end -}}
+{{- $ref := index $e.caCertificateRefs 0 -}}
+{{- if or (ne ($ref.kind | default "ConfigMap") "ConfigMap") ($ref.group | default "") -}}
+{{- fail (printf "%s: caCertificateRefs[0] must be a core ConfigMap" $where) -}}
+{{- end -}}
+{{- if not $ref.name -}}
+{{- fail (printf "%s: caCertificateRefs[0] needs a name" $where) -}}
+{{- end -}}
+{{- $key := $ref.key | default "ca.crt" -}}
+{{- $out = append $out (dict "hostnames" $e.hostnames "configMap" $ref.name "key" $key "root" (printf "/run/egress-backend-tls/%s/%s" $ref.name $key)) -}}
+{{- end -}}
+{{- toYaml $out -}}
+{{- end }}
+
+{{/*
+The ConfigMaps atenetEgress.backendTLS names, once each, as a YAML list of
+{name, volume, mountPath}.
+*/}}
+{{- define "substrate.egressBackendTLSConfigMaps" -}}
+{{- $out := list -}}
+{{- $seen := dict -}}
+{{- range (include "substrate.egressBackendTLS" . | fromYamlArray) -}}
+{{- if not (hasKey $seen .configMap) -}}
+{{- $_ := set $seen .configMap true -}}
+{{- $out = append $out (dict "name" .configMap "volume" (printf "backend-tls-%s" (.configMap | sha256sum | trunc 10)) "mountPath" (printf "/run/egress-backend-tls/%s" .configMap)) -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $out -}}
+{{- end }}
+
+{{/*
 The egress gateway's credentialProviders: the bundled k8s.io provider when
 credentialProvider.enabled, then atenetEgress.extraCredentialProviders. Renders
 nothing when there are none, so every injection fails closed.

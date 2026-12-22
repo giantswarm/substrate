@@ -223,6 +223,22 @@ atenetRouter:
         memory: 1Gi
 
 atenetEgress:
+  # Origins under a private CA, for https egress rules (the gateway terminates
+  # the actor's TLS and verifies the origin itself; a CA the actor trusts counts
+  # for nothing here). The fields follow Gateway API's BackendTLSPolicy: an
+  # origin whose host matches hostnames is verified against its CA only, every
+  # other origin against the gateway image's public roots, so a private CA
+  # cannot vouch for a public host. caCertificateRefs takes exactly one
+  # ConfigMap of the release namespace, key ca.crt unless set, holding PEM
+  # certificates; the gateway reloads it when the ConfigMap changes, so add a
+  # new CA before the origin switches certificates and remove the old one
+  # afterwards.
+  backendTLS: []
+  # - hostnames: ["models.example.internal", "*.corp.example"]
+  #   caCertificateRefs:
+  #   - kind: ConfigMap
+  #     name: corp-ca
+  #     key: ca.crt
   # Credential providers you deploy, added after the bundled k8s.io provider
   # when credentialProvider.enabled. name is the host of the ate-secret:// URIs
   # the provider serves, and address is the host:port the gateway dials over
