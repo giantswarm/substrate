@@ -7,12 +7,13 @@ status: carried
 commits:
   - 'chore(fork): the Giant Swarm line''s CI, publish, sync and ledger checks on kagent-dev/substrate v1.0.1'
   - 'fix(ci): build the line images on the nonroot base .ko.yaml pins'
+  - 'ci(fork): the land treats a candidate branch GitHub already deleted as landed'
 upstream:
   outcome: fork-only
   refs: []
   exit: 'none while the line builds, signs and publishes its own images and charts to gsoci from CircleCI; it leaves with the fork'
 depends_on: []
-verified: 2026-12-17
+verified: 2026-12-23
 ---
 # Fork infrastructure
 
@@ -49,3 +50,5 @@ the `giantswarm` branch history; also [#568](https://github.com/giantswarm/subst
 2026-12-22: `.github/workflows/release-preflight.yaml` runs the release path on pull requests and `sync/**` pushes, with `.github/scripts/release-charts.sh` shared with the charts job: every chart stamped, packaged and checked for non-gsoci images, every image built and scanned with the publish gate. The v2.0.0 candidates failed after their tags on the scan, the signing and the missing charts, each found only then.
 
 2026-12-22: the publish builds, scans and signs `ateworker-microvm` beside `ateworker-gvisor` (the push and validate jobs, `COMPONENTS` and the Dockerfile stage), so a micro-VM `WorkerPool` and the kagent line's micro-VM e2e lanes run the line's own worker.
+
+2026-12-23: the land deletes the candidate branch and fails only if it is still there afterwards ([#593](https://github.com/giantswarm/substrate/pull/593)): GitHub deletes the branch of a pull request it marks merged, and that race failed four complete lands on 2026-12-22.
