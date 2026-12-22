@@ -18,7 +18,7 @@ verified: 2026-12-11
 
 ## Change
 
-The API writes scoped replacements in `HttpRuleEffects.path_header_replacements`. Host-wide defaults are explicit entries in `replace_headers`. The converter groups existing 1.x credential headers by path, and the database migration does the same for stored v1.0.1 policies and template defaults. The agentgateway pin `3.0.0-rc.1` includes the [gateway reader](https://github.com/giantswarm/agentgateway-upstream/pull/156) for the [upstream proposal](https://github.com/agent-substrate/substrate/pull/4493).
+The API writes scoped replacements in `HttpRuleEffects.path_header_replacements`. Host-wide defaults are explicit entries in `replace_headers`. The converter groups existing 1.x credential headers by path, and the database migration does the same for stored v1.0.1 policies and template defaults. The agentgateway pin `2.7.0-rc.1` includes the [gateway reader](https://github.com/giantswarm/agentgateway-upstream/pull/156) for the [upstream proposal](https://github.com/agent-substrate/substrate/pull/4493).
 
 ## Reason
 
