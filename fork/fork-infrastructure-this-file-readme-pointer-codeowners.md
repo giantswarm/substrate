@@ -45,3 +45,5 @@ the `giantswarm` branch history; also [#568](https://github.com/giantswarm/subst
 2026-12-22: the architect orb moves from 10.10.0 to 10.21.0 for giantswarm/architect-orb#1006: an image whose digest a release reproduces finds its Rekor entry already logged, and 10.10.0 then skipped the signature and attestation and failed its verify (ate-idp-server, ateworker-gvisor and objectstore-plugin at the first v2.0.0-rc.1 publish); 10.21.0 checks the registry and signs again.
 
 2026-12-22: the publish pushes and signs `substrate-podcert` and `substrate-atelet` beside `substrate-crds` and `substrate`, their images stamped the same way: on v1.0.1 the pod certificate controller and atelet are charts of their own, and agent-platform installs all four.
+
+2026-12-22: `.github/workflows/release-preflight.yaml` runs the release path on pull requests and `sync/**` pushes, with `.github/scripts/release-charts.sh` shared with the charts job: every chart stamped, packaged and checked for non-gsoci images, every image built and scanned with the publish gate. The v2.0.0 candidates failed after their tags on the scan, the signing and the missing charts, each found only then.

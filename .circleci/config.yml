@@ -159,44 +159,9 @@ jobs:
           command: |
             set -o errexit -o nounset -o pipefail
             VERSION=$(cat .build_version)
-            CHARTS="substrate-crds substrate substrate-podcert substrate-atelet"
-            values=charts/substrate/values.yaml
-            # The agentgateway stamp anchors on the key, not on upstream's value:
-            # upstream moves that value between pins.
-            test "$(grep -c '^  agentgateway: ' "${values}")" = 1
-            # The chart default must already be the pinned build: the egress config
-            # is written for its schema, and helm-e2e installs the unstamped chart.
-            if [ "$(sed -n 's/^  agentgateway: //p' "${values}")" != "${AGENTGATEWAY_IMAGE}" ]; then
-              echo "ERROR: ${values} images.agentgateway differs from the agentgateway-image parameter (${AGENTGATEWAY_IMAGE}); move both together" >&2
-              exit 1
-            fi
-            sed -i -e "s|^  agentgateway: .*$|  agentgateway: ${AGENTGATEWAY_IMAGE}|" "${values}"
-            grep -q "^  agentgateway: ${AGENTGATEWAY_IMAGE}$" "${values}"
-            # image.registry is the host and image.repository the path (the
-            # chart's registry/repository split); the component name follows.
-            # atelet and the pod certificate controller are charts of their own
-            # on v1.0.1, which the platform installs beside substrate.
-            for chart in ${CHARTS}; do
-              chart_values="charts/${chart}/values.yaml"
-              if [ "${chart}" = substrate-crds ]; then continue; fi
-              sed -i \
-                -e "s|^  registry: ghcr.io$|  registry: ${REGISTRY%%/*}|" \
-                -e "s|^  repository: kagent-dev/substrate$|  repository: ${REGISTRY#*/}|" \
-                -e "s|^  tag: \"\"$|  tag: \"${VERSION}\"|" \
-                "${chart_values}"
-              grep -q "^  registry: ${REGISTRY%%/*}$" "${chart_values}"
-              grep -q "^  repository: ${REGISTRY#*/}$" "${chart_values}"
-              grep -q "^  tag: \"${VERSION}\"$" "${chart_values}"
-              if grep -n "kagent-dev/substrate" "${chart_values}"; then
-                echo "ERROR: ${chart_values} still references upstream's registry after stamping" >&2
-                exit 1
-              fi
-            done
-
-            mkdir -p dist
-            for chart in ${CHARTS}; do
-              helm package "charts/${chart}" --destination dist --version "${VERSION}" --app-version "${VERSION}"
-            done
+            # Every chart under charts/, stamped, packaged and checked by the
+            # script the release preflight runs on every pull request.
+            .github/scripts/release-charts.sh "${VERSION}" "${REGISTRY}" "${AGENTGATEWAY_IMAGE}"
 
             printf '%s' "${ACR_GSOCI_PASSWORD}" | helm registry login gsoci.azurecr.io --username "${ACR_GSOCI_USERNAME}" --password-stdin
             # cosign reads ~/.docker/config.json, not helm's registry config.
@@ -207,8 +172,9 @@ jobs:
 
             : > chart-refs.txt
             : > /tmp/.cosign_refs
-            for chart in ${CHARTS}; do
-              out=$(helm push "dist/${chart}-${VERSION}.tgz" "oci://${REGISTRY}/helm" 2>&1)
+            for archive in dist/*-"${VERSION}".tgz; do
+              chart=$(basename "${archive}" "-${VERSION}.tgz")
+              out=$(helm push "${archive}" "oci://${REGISTRY}/helm" 2>&1)
               echo "${out}"
               digest=$(printf '%s\n' "${out}" | sed -n 's/^Digest: //p')
               test -n "${digest}"

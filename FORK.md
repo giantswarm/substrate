@@ -460,7 +460,7 @@ jobs of the architect orb, one per component (built from `.circleci/Dockerfile` 
 the index signed, with provenance and an SPDX SBOM, annotated `io.giantswarm.upstream.version=<pin>`) → `scan`
 (Trivy, per image) → `charts` (stamped, packaged, pushed, signed). The version is the orb's, from the git tags
 (see "Versions"); the pipeline computes none. Every other branch runs the same six builds with `push: false`: a
-pull request validates the Dockerfile for both platforms and nothing leaves the builder. Nothing is ever pushed by
+pull request validates the Dockerfile for both platforms and nothing leaves the builder. The `release-preflight` workflow runs the rest of the release path before any tag, on every pull request and re-pin candidate: `.github/scripts/release-charts.sh`, the charts job's own stamp and package of every chart under `charts/`, which fails on an image default or rendered image that is not on gsoci, and each image built as `validate` builds it and scanned with the publish gate and `.trivyignore.yaml`; it reads the component list, the build arguments and the Trivy image from `.circleci/config.yml`. Only the push and the signing are left to the tag. Nothing is ever pushed by
 hand, nothing publishes from GitHub Actions, and nothing pushes to ghcr.io: the registry credentials exist in
 CircleCI's `architect` context only, and the signing identity is the pipeline's own. `fork-ledger` fails a pull
 request or a re-pin candidate whose tree has a workflow file naming `ghcr.io`, so a publishing workflow upstream adds

@@ -1,0 +1,96 @@
+# Copyright 2026 The Agent Substrate Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Fork (giantswarm/substrate): the release path of the CircleCI publish, run on
+# a pull request and a re-pin candidate before any tag. The charts are stamped,
+# packaged and checked by the script the charts job runs, and every image is
+# built as CircleCI builds it and scanned with the gate the scan job applies.
+# Nothing is pushed. The component list, the build arguments, the Trivy image
+# and its database mirrors are read from .circleci/config.yml, so the two
+# cannot drift apart.
+
+name: release-preflight
+
+on:
+  pull_request:
+    branches: [giantswarm, 'release-*']
+  push:
+    branches: ['sync/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  charts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v4.3.0
+      - name: Stamp, package and check every chart
+        run: |
+          agentgateway="$(yq '.parameters["agentgateway-image"].default' .circleci/config.yml)"
+          .github/scripts/release-charts.sh 0.0.0-preflight "$(yq 'explode(.) | .jobs.scan.environment.REGISTRY' .circleci/config.yml)" "${agentgateway}"
+
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - id: images
+        name: Read the images CircleCI builds and publishes
+        run: |
+          images="$(yq -o=json 'explode(.) | [.workflows.validate.jobs[] | select(has("architect/push-to-registries")) | ."architect/push-to-registries" | {"component": (.image | split("/") | .[-1]), "build_args": .["build-args"]}]' .circleci/config.yml | jq -c .)"
+          validated="$(jq -r '.[].component' <<<"${images}" | sort)"
+          published="$(yq 'explode(.) | .jobs.scan.environment.COMPONENTS' .circleci/config.yml | tr ' ' '\n' | sort)"
+          if [ "${validated}" != "${published}" ]; then
+            echo "ERROR: the validate builds and the published COMPONENTS differ" >&2
+            diff <(echo "${validated}") <(echo "${published}") >&2 || true
+            exit 1
+          fi
+          echo "images=${images}" >> "${GITHUB_OUTPUT}"
+
+  images:
+    needs: matrix
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.matrix.outputs.images) }}
+    name: image (${{ matrix.image.component }})
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Build the image for linux/amd64
+        env:
+          BUILD_ARGS: ${{ matrix.image.build_args }}
+        run: |
+          args=()
+          while read -r arg; do
+            [ -n "${arg}" ] && args+=(--build-arg "${arg}")
+          done <<<"${BUILD_ARGS}"
+          docker build --platform linux/amd64 -f .circleci/Dockerfile "${args[@]}" -t "preflight/${{ matrix.image.component }}:local" .
+      - name: Scan it with the publish gate
+        run: |
+          trivy_image="$(yq 'explode(.) | .jobs.scan.environment.TRIVY_IMAGE' .circleci/config.yml)"
+          db="$(yq 'explode(.) | .jobs.scan.environment.TRIVY_DB_REPOSITORY' .circleci/config.yml)"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${PWD}/.trivyignore.yaml:/.trivyignore.yaml:ro" -e TRIVY_DB_REPOSITORY="${db}" \
+            "${trivy_image}" image --severity CRITICAL,HIGH --ignore-unfixed \
+            --ignorefile /.trivyignore.yaml --exit-code 1 --format table "preflight/${{ matrix.image.component }}:local"
