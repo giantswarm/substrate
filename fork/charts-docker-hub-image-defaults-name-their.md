@@ -17,7 +17,7 @@ verified: 2026-12-17
 
 ## Change
 
-The chart's Docker Hub image defaults name their registry (`images.rustfs`, `images.awsCli`, `images.busybox` → `docker.io/rustfs/rustfs:…`, `docker.io/amazon/aws-cli:…`, `docker.io/library/busybox:1.36`; tags and digests unchanged), and `manifests/ate-install/rustfs.yaml` names the same RustFS and AWS CLI images. `images.awsCli` is the `rustfs-bucket-init` Job's image and a Job's pod template is immutable, so the chart README's upgrade notes have an installation delete the completed Job before `helm upgrade`; `charts/substrate/tests/rustfs_test.yaml` holds the defaults
+The chart's Docker Hub image defaults name their registry: on the line they are the gsoci copies giantswarm/retagger mirrors (`images.rustfs`, `images.awsCli`, `images.busybox` → `gsoci.azurecr.io/giantswarm/rustfs:1.0.3`, `gsoci.azurecr.io/giantswarm/aws-cli:2.38.5`, `gsoci.azurecr.io/giantswarm/busybox:1.36`, each pinned by digest), and `manifests/ate-install/rustfs.yaml` names the same RustFS and AWS CLI images. `images.awsCli` is the `rustfs-bucket-init` Job's image and a Job's pod template is immutable, so the chart README's upgrade notes have an installation delete the completed Job before `helm upgrade`; `charts/substrate/tests/rustfs_test.yaml` holds the defaults
 
 ## Reason
 
@@ -32,3 +32,5 @@ to file: the upstream-shaped patch is branch [`upstream/qualified-image-refs`](h
 2026-11-27: replayed onto kagent-dev/substrate v1.0.1 (`release-1.0@7ce6f439`); shape on v1.0.1: fully qualified defaults; `images.awsCli` change needs the Job delete T README:208-212 already documents.
 
 2026-12-17: at the line's head `charts/substrate/values.yaml` defaults `images.rustfs` to `docker.io/rustfs/rustfs:1.0.3@sha256:…`, `images.awsCli` to `docker.io/amazon/aws-cli:2.38.5@sha256:…` and `images.busybox` to `docker.io/library/busybox:1.36` (the pin deploys no PostgreSQL), and `manifests/ate-install/rustfs.yaml` names the same RustFS and AWS CLI images; the chart README's upgrade notes tell an installation with RustFS to delete the completed `rustfs-bucket-init` Job before `helm upgrade`. Queued for kagent-dev/substrate as the branch `upstream/qualified-image-refs`, carrying the `e41d1654f` chart values, the RustFS manifest and that upgrade step, to be filed after GA.
+
+2026-12-22: the defaults move to the gsoci copies on the 2.x line, so an installation pulls no third-party image off gsoci (the agent platform's `tests/verify-substrate-images.py` requires it); the upstream-shaped branch keeps the `docker.io` names.
