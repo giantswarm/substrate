@@ -204,9 +204,13 @@ func TestLeftoverSweepUnmountsAndRemovesTheMountPoint(t *testing.T) {
 	plugin.release("pv-2")
 	require.Eventually(t, func() bool { _, err := os.Stat(mirrors); return os.IsNotExist(err) }, 5*time.Second, time.Millisecond)
 	require.DirExists(t, workspace)
-	left, err := readLeftoverVolumes(actorUID)
-	require.NoError(t, err)
-	require.Len(t, left, 1)
+	// The attempt removes the mount point before it rewrites the record.
+	var left []*ateletpb.Volume
+	require.Eventually(t, func() bool {
+		var err error
+		left, err = readLeftoverVolumes(actorUID)
+		return err == nil && len(left) == 1
+	}, 5*time.Second, time.Millisecond)
 	require.Equal(t, "workspace", left[0].GetName())
 
 	plugin.release("pv-1")
