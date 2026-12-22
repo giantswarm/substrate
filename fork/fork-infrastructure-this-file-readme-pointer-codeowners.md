@@ -35,3 +35,5 @@ the `giantswarm` branch history; also [#568](https://github.com/giantswarm/subst
 2026-12-17: names `fix(ci): build the line images on the nonroot base .ko.yaml pins`, kept its own commit on the line.
 
 2026-12-17: the publish inventory names the nine regular images of `.circleci/config.yml` at the fork infrastructure commit and the converter's tenth; the exit is the line's own publish and signing.
+
+1.x line: [#54](https://github.com/giantswarm/substrate/pull/54) (`renovate.json5`, Renovate off on the line), [#355](https://github.com/giantswarm/substrate/pull/355) and [#411](https://github.com/giantswarm/substrate/pull/411) (the chart default `images.agentgateway` at the agentgateway line's 2.3.5 and 2.3.6), [#429](https://github.com/giantswarm/substrate/pull/429) (its stable 2.4.0).

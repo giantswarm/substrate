@@ -110,67 +110,67 @@ off a disabled signal only, and the upstream fix, kagent-dev/substrate#116, is o
 
 | Ledger file | Replaced by |
 |---|---|
-| `actor-containers-keep-rlimit-nofile-1024` | drop: upstream limit `internal/ocispec/ocispec.go:144`; converted snapshots restore at VOLUMES (cold boot), so no warm restore inherits the old limit |
-| `actors-run-as-their-images-user-workdir` | upstream-provides: release-1.0 cherry-pick 0c662eba7 of as#2392: `cmd/atelet/oci.go:274-307` (resolveUser), `cmd/atelet/oci.go:161` (resolveCwd); as#1906/#1910 in T |
+| `actor-containers-keep-rlimit-nofile-1024` (#353) | drop: upstream limit `internal/ocispec/ocispec.go:144`; converted snapshots restore at VOLUMES (cold boot), so no warm restore inherits the old limit |
+| `actors-run-as-their-images-user-workdir` (#101, #103) | upstream-provides: release-1.0 cherry-pick 0c662eba7 of as#2392: `cmd/atelet/oci.go:274-307` (resolveUser), `cmd/atelet/oci.go:161` (resolveCwd); as#1906/#1910 in T |
 | `actortemplate-reconciler-migrates-golden-snapshot-status-rel` | drop: folded into `cmd/ate-convert` ActorTemplate pass (GoldenSnapshotStatus field 1 ExternalSnapshot→ObjectRef), then golden status cleared for re-take |
 | `actortemplate-reconciler-replaces-golden-actor-observed-cras` | drop: release-1.3 only, no commit on `giantswarm`; T fails template on golden crash `cmd/ateapi/internal/controlapi/template_reconciler.go:262-266` |
-| `actortemplate-reconciler-sweeps-goldens-of-deleted-templates` | upstream-provides: `workflow_template_delete.go:43,62-67` and `template_reconciler.go:202` (a template row is removed only after its golden actor and tag; goldens run in the template's atespace, as#2543) |
-| `actortemplate-reconciler-takes-again-golden-atelets-trust` | drop: folded into `cmd/ate-convert`: clear `GoldenActorCrashed` (`no trust bundle names given`) and all golden statuses; reconciler re-takes on T |
-| `actortemplate-reconciler-takes-golden-written-older-snapshot` | upstream-provides: snapshot compat stamp `Snapshot.sandbox_runtime` (ActorSandboxRuntime + VersionedSandboxCompat) `api/ateapi/v1/ateapi.proto:366,2512-2528`; fidelity fallback `controlapi/workflow_resume.go:775-787`; converter clears golden status so every golden is re-taken once |
-| `ate-api-accepts-removed-snapshot-config-on-pause` | drop: every client regenerates against `substrate.ateapi.v1`; `RejectUnknownFieldsUnaryInterceptor` `internal/ateinterceptors/rejectunknown.go:31` stays strict; SnapshotConfig field 1 is `storage_location` (`ateapi.proto:1285`) |
-| `ate-api-adopts-openfga-schema-that-openfgas` | drop: OpenFGA tables are in `cmd/ateapi/internal/store/atepg/migrations/000001_initial.sql`; converter drops `goose_db_version` |
-| `ate-controller-reads-only-egress-mitm-ca-pool` | upstream-provides: as#3036 807652060: `charts/substrate/templates/role.yaml:139`, `cmd/atecontroller/internal/controllers/egressmitmtrust_controller.go:65` |
-| `ate-idp-server-serves-actor-jwt-issuer` | upstream-provides: as#2099 08779062c: `cmd/ate-idp-server`, `charts/substrate/templates/ate-idp-server.yaml`; value `ateIdpServer.resources` (`charts/substrate/values.yaml:138`) |
+| `actortemplate-reconciler-sweeps-goldens-of-deleted-templates` (#565) | upstream-provides: `workflow_template_delete.go:43,62-67` and `template_reconciler.go:202` (a template row is removed only after its golden actor and tag; goldens run in the template's atespace, as#2543) |
+| `actortemplate-reconciler-takes-again-golden-atelets-trust` (#317, #333) | drop: folded into `cmd/ate-convert`: clear `GoldenActorCrashed` (`no trust bundle names given`) and all golden statuses; reconciler re-takes on T |
+| `actortemplate-reconciler-takes-golden-written-older-snapshot` (#282, #288) | upstream-provides: snapshot compat stamp `Snapshot.sandbox_runtime` (ActorSandboxRuntime + VersionedSandboxCompat) `api/ateapi/v1/ateapi.proto:366,2512-2528`; fidelity fallback `controlapi/workflow_resume.go:775-787`; converter clears golden status so every golden is re-taken once |
+| `ate-api-accepts-removed-snapshot-config-on-pause` (#372) | drop: every client regenerates against `substrate.ateapi.v1`; `RejectUnknownFieldsUnaryInterceptor` `internal/ateinterceptors/rejectunknown.go:31` stays strict; SnapshotConfig field 1 is `storage_location` (`ateapi.proto:1285`) |
+| `ate-api-adopts-openfga-schema-that-openfgas` (#138) | drop: OpenFGA tables are in `cmd/ateapi/internal/store/atepg/migrations/000001_initial.sql`; converter drops `goose_db_version` |
+| `ate-controller-reads-only-egress-mitm-ca-pool` (#553) | upstream-provides: as#3036 807652060: `charts/substrate/templates/role.yaml:139`, `cmd/atecontroller/internal/controllers/egressmitmtrust_controller.go:65` |
+| `ate-idp-server-serves-actor-jwt-issuer` (#472) | upstream-provides: as#2099 08779062c: `cmd/ate-idp-server`, `charts/substrate/templates/ate-idp-server.yaml`; value `ateIdpServer.resources` (`charts/substrate/values.yaml:138`) |
 | `ateapi-reads-1-8-actors-local-snapshot-node-assigned` | drop: folded into `cmd/ate-convert` Actor pass |
-| `atelet-terminates-actor-whose-restore-failed` | upstream-provides: `cmd/atelet/main.go:1884` (record written before RestoreWorkload) and `:2154` |
-| `atenet-router-answers-denial-callers-protocol-grpc` | drop: ingress is agentgateway; gRPC content-type matcher `charts/substrate/templates/atenet-router.yaml:133`, `cmd/atenet/internal/router/xds.go:1100` |
-| `ateom-answers-repeated-checkpoint` | upstream-provides: completion marker for retries `internal/ateworker/checkpoint.go:53-56`, written at `cmd/ateworker-gvisor/main.go:1021` |
+| `atelet-terminates-actor-whose-restore-failed` (#436) | upstream-provides: `cmd/atelet/main.go:1884` (record written before RestoreWorkload) and `:2154` |
+| `atenet-router-answers-denial-callers-protocol-grpc` (#200) | drop: ingress is agentgateway; gRPC content-type matcher `charts/substrate/templates/atenet-router.yaml:133`, `cmd/atenet/internal/router/xds.go:1100` |
+| `ateom-answers-repeated-checkpoint` (#531) | upstream-provides: completion marker for retries `internal/ateworker/checkpoint.go:53-56`, written at `cmd/ateworker-gvisor/main.go:1021` |
 | `ateom-keeps-re-asserting-capacity-report` | upstream-provides: worker epochs as#2988 06737b8f3: `WorkerService.AcquireWorkerEpoch`, `WorkerStatus.issued_epoch/registered_epoch` (`ateapi.proto:2422-2433`) |
-| `ateom-reports-sandbox-exit-of-running-actor` | upstream-provides: `WorkerService.ReportActorCrashed` (`ateapi.proto:2747`, `cmd/ateapi/internal/workerservice/crash.go:30`, `cmd/atelet/workersupport.go:352`); gVisor watch `cmd/ateworker-gvisor/crash.go:42` |
-| `ateoms-child-reaper-collects-orphans-while-tracked` | upstream-provides: `internal/ateworker/pid1/pid1.go:37-80` (a PID-1 init re-execs the worker and reaps every orphan) |
-| `atunnel-ends-connect-tunnel-when-actor-closes` | upstream-provides: as#2531 da35a983e in T |
+| `ateom-reports-sandbox-exit-of-running-actor` (#439) | upstream-provides: `WorkerService.ReportActorCrashed` (`ateapi.proto:2747`, `cmd/ateapi/internal/workerservice/crash.go:30`, `cmd/atelet/workersupport.go:352`); gVisor watch `cmd/ateworker-gvisor/crash.go:42` |
+| `ateoms-child-reaper-collects-orphans-while-tracked` (#135, #186) | upstream-provides: `internal/ateworker/pid1/pid1.go:37-80` (a PID-1 init re-execs the worker and reaps every orphan) |
+| `atunnel-ends-connect-tunnel-when-actor-closes` (#451) | upstream-provides: as#2531 da35a983e in T |
 | `chart-exposes-atelets-image-cache-flags` | upstream-provides: `atelet.extraArgs` (`charts/substrate/values.yaml:92`) passes T flags `cmd/atelet/imagegc.go:42-46` |
 | `chart-keeps-lines-shape-on-v0-5-0-alpha2-base` | platform/extension: v1.0.1 deploys no PostgreSQL (`postgres.{readWrite,owner}ConnectionStringSecretRef`, `pkg/postgressetup/setup.sql`) and ships `charts/substrate-podcert`; agent-platform provides both |
 | `charts-third-party-image-defaults-are-their` | platform/extension: `global.imageRegistry` and the `substrate.thirdPartyImage` helper; agent-platform sets every `images.*` |
-| `conversation-actor-resume-left-crashed-atelets-trust` | drop: folded into `cmd/ate-convert` Actor pass (crash naming `no trust bundle names given` → SUSPENDED on its last durable snapshot) |
-| `data-scope-restore-runs-current-gvisor-reports-build` | upstream-provides: runtime from the assignment index `cmd/atelet/main.go:1649-1657`; `SandboxConfig.spec.versions[]`; fallback `workflow_resume.go:775-787` |
+| `conversation-actor-resume-left-crashed-atelets-trust` (#335) | drop: folded into `cmd/ate-convert` Actor pass (crash naming `no trust bundle names given` → SUSPENDED on its last durable snapshot) |
+| `data-scope-restore-runs-current-gvisor-reports-build` (#563) | upstream-provides: runtime from the assignment index `cmd/atelet/main.go:1649-1657`; `SandboxConfig.spec.versions[]`; fallback `workflow_resume.go:775-787` |
 | `default-egress-policy-actortemplate` | upstream-provides (kagent side): kagent v1.0.1 creates each actor's policy (`go/core/internal/substrate/egress.go` `EnsureActorEgressPolicy`) and sets `ActorTemplate.golden_egress_policy` (field 9, preview `GoldenEgressPolicy`) for the golden; `cmd/ate-convert` moves the fork's field 9 bytes onto `golden_egress_policy` |
-| `deleteactortemplate-deletes-template-row-first-under-callers` | upstream-provides: `workflow_template_delete.go:43,62-67` (mark for deletion under the caller's preconditions before the golden is touched; the row stays until the golden is gone) |
-| `durable-pauses-background-commit-holds-no-lease` | upstream-provides: async suspend: `SuspendOptions.mode` (`ateapi.proto:1817-1842`, as#2805 b40d34f12), `ReportActorSnapshotState` (35c6ab2aa) |
-| `egress-gateway-counts-refusals-by-template-and-reason` | drop: status dropped; agentgateway counts refusals |
-| `egress-gateway-mints-and-injects-actor-jwts` | upstream-provides: agentgateway v1.7.0 `crates/agentgateway/src/http/substrate/egress.rs:228-275` (MintActorJwt), `CredentialHeader.actor_jwt = 4` (`ateapi.proto:854`) |
-| `egress-gateway-tells-actor-why-credential-was` | moves to giantswarm/agentgateway-upstream: the line there carries the agentgateway#3875 pick (status classes); Substrate keeps no code for it at v1.0.1 |
-| `egress-gateway-trusts-extra-cas-actors-upstream` | drop: T egress trusts `/etc/ssl/certs/ca-certificates.crt` only (`charts/substrate/templates/atenet-egress.yaml` backendTLS) |
+| `deleteactortemplate-deletes-template-row-first-under-callers` (#168) | upstream-provides: `workflow_template_delete.go:43,62-67` (mark for deletion under the caller's preconditions before the golden is touched; the row stays until the golden is gone) |
+| `durable-pauses-background-commit-holds-no-lease` (#99, #193) | upstream-provides: async suspend: `SuspendOptions.mode` (`ateapi.proto:1817-1842`, as#2805 b40d34f12), `ReportActorSnapshotState` (35c6ab2aa) |
+| `egress-gateway-counts-refusals-by-template-and-reason` (#351, #494) | drop: status dropped; agentgateway counts refusals |
+| `egress-gateway-mints-and-injects-actor-jwts` (#429, #495) | upstream-provides: agentgateway v1.7.0 `crates/agentgateway/src/http/substrate/egress.rs:228-275` (MintActorJwt), `CredentialHeader.actor_jwt = 4` (`ateapi.proto:854`) |
+| `egress-gateway-tells-actor-why-credential-was` (#112) | moves to giantswarm/agentgateway-upstream: the line there carries the agentgateway#3875 pick (status classes); Substrate keeps no code for it at v1.0.1 |
+| `egress-gateway-trusts-extra-cas-actors-upstream` (#92) | drop: T egress trusts `/etc/ssl/certs/ca-certificates.crt` only (`charts/substrate/templates/atenet-egress.yaml` backendTLS) |
 | `egress-gateways-agentgateway-config-has-no-protocol` | drop: the raw-stream listener removal ([#141](https://github.com/giantswarm/substrate/pull/141)) was a release-1.3 patch and stays on `release-1.3`; the pin's chart (`charts/substrate/templates/atenet-egress.yaml`) renders the egress listener as `HTTPS`/TLS, and opaque TCP goes only through the separate policy-gated TCP relay ([`egress-tcp-rule-allows-tcp-neither-tls-nor-http.md`](fork/egress-tcp-rule-allows-tcp-neither-tls-nor-http.md)), carried with its policy checks on both lines; the networking suite's `TestActorEgress` and `TestActorEgressPolicyDeniesUnlistedHost` (`internal/e2e/suites/networking`) cover an allowed and an unlisted destination |
-| `egress-gateways-ext-proc-names-telemetry-atenet` | drop: no ext-proc container at T |
+| `egress-gateways-ext-proc-names-telemetry-atenet` (#217) | drop: no ext-proc container at T |
 | `egress-gateways-ext-proc-takes-charts-otel` | drop: no ext-proc container at T |
-| `every-gvisor-workerpool-runs-releases-own-ateom` | platform/extension: `WorkerPool.spec.workerImage` is required (`api/infra/k8s/ate/v1/workerpool_types.go:120-123`); agent-platform must build `…/ateworker-gvisor:<pin>` (its helper still builds `ateom-gvisor`) |
-| `externalsnapshot-source-local-snapshot-name-durable-pauses` | drop: `ExternalSnapshot` is gone; `Snapshot.uuid/generation` (`ateapi.proto:310-367`) |
+| `every-gvisor-workerpool-runs-releases-own-ateom` (#114, #309) | platform/extension: `WorkerPool.spec.workerImage` is required (`api/infra/k8s/ate/v1/workerpool_types.go:120-123`); agent-platform must build `…/ateworker-gvisor:<pin>` (its helper still builds `ateom-gvisor`) |
+| `externalsnapshot-source-local-snapshot-name-durable-pauses` (#165) | drop: `ExternalSnapshot` is gone; `Snapshot.uuid/generation` (`ateapi.proto:310-367`) |
 | `fail-paused-actors-resume-fast-when-node` | upstream-provides: PAUSED gone; `crashMessageLocalSnapshotNode{Unknown,Gone}`, `…DurableSnapshotMissing` (`controlapi/crash.go:37-40`), `Snapshot.locality` |
-| `go-components-honor-otel-traces-exporter-none` | upstream-provides: as#1878/#2189/#2190/#2193 in T |
-| `gvisor-restore-converts-snapshot-layout-before-one` | drop: replaced by `cmd/ate-convert` snapshot pass (section 4.3) |
-| `gvisor-sandboxconfigs-pause-image-chart-value` | drop: gVisor has no pause container at T (`charts/substrate/README.md:158-159`) |
-| `image-layer-files-keep-owner-their-layer` | upstream-provides: 0c662eba7 (as#2392 cherry-pick); image cache layout `3` `internal/imagecache/imagecache.go:82` |
-| `keychain-test-plugins-written-under-fork-lock` | drop: as#2528 closed completed; `writePlugin` absent at T |
+| `go-components-honor-otel-traces-exporter-none` (#107) | upstream-provides: as#1878/#2189/#2190/#2193 in T |
+| `gvisor-restore-converts-snapshot-layout-before-one` (#277) | drop: replaced by `cmd/ate-convert` snapshot pass (section 4.3) |
+| `gvisor-sandboxconfigs-pause-image-chart-value` (#225) | drop: gVisor has no pause container at T (`charts/substrate/README.md:158-159`) |
+| `image-layer-files-keep-owner-their-layer` (#115) | upstream-provides: 0c662eba7 (as#2392 cherry-pick); image cache layout `3` `internal/imagecache/imagecache.go:82` |
+| `keychain-test-plugins-written-under-fork-lock` (#447) | drop: as#2528 closed completed; `writePlugin` absent at T |
 | `kubectl-ate-get-create-update-egress-policy` | drop: release-1.3 only; T `cmd/kubectl-ate/internal/cmd/egress_policy.go` |
 | `let-actors-egress-through-while-resumes` | upstream-provides: as#2117 ddab01e0c in T; agentgateway#3237 (8cbb254d) in agentgateway v1.7.0 |
-| `lifecycle-e2e-runner` | upstream-provides: merged as#3182 (`15b58199c`) adds `RetryAborted` (`internal/e2e/retry.go`), a bounded 30-second retry of an Aborted RPC, which the durable-directory lifecycle tests in `internal/e2e/suites/demo/demo_test.go` use |
-| `make-every-pause-durable-after-pauseactor-finalizes` | upstream-provides: PauseActor removed (b5b348183, as#2813); `SuspendActor` ASYNCHRONOUS uploads in background (b40d34f12, 905745db2); `ActorSnapshotState.upload_due_time` (`ateapi.proto:3015-3039`) |
-| `pause-image-defaults-gsoci-copy-images-pause` | drop: no pause container at T |
-| `paused-actor-carries-no-stale-crash` | drop: PAUSED state gone at T |
-| `pin-go-1-27-3` | upstream-provides: T `go.mod`: `toolchain go1.27.3` (as#2984 3c9a3cd3) |
-| `pin-gvisor-nightly-2026-09-09` | upstream-provides: T default gVisor release `20261026.0` (v6) (`charts/substrate/README.md:194-201`) |
+| `lifecycle-e2e-runner` (#188) | upstream-provides: merged as#3182 (`15b58199c`) adds `RetryAborted` (`internal/e2e/retry.go`), a bounded 30-second retry of an Aborted RPC, which the durable-directory lifecycle tests in `internal/e2e/suites/demo/demo_test.go` use |
+| `make-every-pause-durable-after-pauseactor-finalizes` (#100) | upstream-provides: PauseActor removed (b5b348183, as#2813); `SuspendActor` ASYNCHRONOUS uploads in background (b40d34f12, 905745db2); `ActorSnapshotState.upload_due_time` (`ateapi.proto:3015-3039`) |
+| `pause-image-defaults-gsoci-copy-images-pause` (#225) | drop: no pause container at T |
+| `paused-actor-carries-no-stale-crash` (#416) | drop: PAUSED state gone at T |
+| `pin-go-1-27-3` (#527) | upstream-provides: T `go.mod`: `toolchain go1.27.3` (as#2984 3c9a3cd3) |
+| `pin-gvisor-nightly-2026-09-09` (#530) | upstream-provides: T default gVisor release `20261026.0` (v6) (`charts/substrate/README.md:194-201`) |
 | `podcertcontroller-runs-postgres-signer-only-with-ca-pool` | platform/extension: `charts/substrate-podcert` always passes `--postgres-ca-pool` and mounts Secret `postgres-ca-pool` without `optional`; agent-platform must create that Secret (and its hook RBAC) before 2.0.0 |
 | `re-register-worker-whose-pod-ip-changed` | upstream-provides: as#2988 06737b8f3 worker epochs; `WorkerStatus.ips = 6` |
 | `read-ate-api-servers-postgresql-connection-string` | upstream-provides: kd#32 60368e953: `postgres.readWriteConnectionStringSecretRef` (`values.yaml:35`) |
-| `route-outcome-denied-for-a-403` | upstream-provides: as#2534 4ebd668d6 in T |
+| `route-outcome-denied-for-a-403` (#354) | upstream-provides: as#2534 4ebd668d6 in T |
 | `rustfs-bucket-init-job-helm-hook` | drop: T documents a manual Job delete (`charts/substrate/README.md:208-212`); platform sets `rustfs.enabled: false` |
-| `sandboxs-etc-hosts-names-own-hostname-both` | upstream-provides: `internal/ateworker/actornet/etcfiles.go:24-38` (WriteRootfsHosts/SandboxHosts) |
-| `store-migrates-actortemplate-row-release-before-upstream` | drop: folded into `cmd/ate-convert` (TrustBundleDataSource legacy field 1 / `names` 3 → `names` 1) |
-| `suspend-survives-worker-deleted-under-release` | upstream-provides: `cmd/ateapi/internal/store/atepg/worker_assignment.go:166-171` (a release whose worker is gone succeeds in the same transaction) |
-| `suspended-actor-carries-no-stale-crash` | upstream-provides: `workflow_suspend.go:348` (FinalizeSuspended requires SUSPENDING, a CRASHED actor is never committed SUSPENDED); stale crashes on converted rows are dropped by `cmd/ate-convert` |
-| `wait-for-socket-test-bounds-poll-interval` | drop: T `socketPollInterval = 1ms` (`cmd/ateworker-microvm/internal/kata/overlay_linux.go:182`) |
-| `workerpools-ateom-exports-nothing-when-ate-controller` | upstream-provides: as#2189 a62e8989 in T |
+| `sandboxs-etc-hosts-names-own-hostname-both` (#243) | upstream-provides: `internal/ateworker/actornet/etcfiles.go:24-38` (WriteRootfsHosts/SandboxHosts) |
+| `store-migrates-actortemplate-row-release-before-upstream` (#317, #318, #333) | drop: folded into `cmd/ate-convert` (TrustBundleDataSource legacy field 1 / `names` 3 → `names` 1) |
+| `suspend-survives-worker-deleted-under-release` (#405) | upstream-provides: `cmd/ateapi/internal/store/atepg/worker_assignment.go:166-171` (a release whose worker is gone succeeds in the same transaction) |
+| `suspended-actor-carries-no-stale-crash` (#413) | upstream-provides: `workflow_suspend.go:348` (FinalizeSuspended requires SUSPENDING, a CRASHED actor is never committed SUSPENDED); stale crashes on converted rows are dropped by `cmd/ate-convert` |
+| `wait-for-socket-test-bounds-poll-interval` (#408) | drop: T `socketPollInterval = 1ms` (`cmd/ateworker-microvm/internal/kata/overlay_linux.go:182`) |
+| `workerpools-ateom-exports-nothing-when-ate-controller` (#108) | upstream-provides: as#2189 a62e8989 in T |
 
 Dropped by [#455](https://github.com/giantswarm/substrate/pull/455), between re-pins, because the deviation moved out of
 Substrate: the Google access-token provider (`981f2d4f`, #250, `google-access-token.k8s.io` as a second name of the bundled Kubernetes
