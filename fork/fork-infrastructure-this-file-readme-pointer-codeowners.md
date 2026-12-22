@@ -37,3 +37,5 @@ the `giantswarm` branch history; also [#568](https://github.com/giantswarm/subst
 2026-12-17: the publish inventory names the nine regular images of `.circleci/config.yml` at the fork infrastructure commit and the converter's tenth; the exit is the line's own publish and signing.
 
 1.x line: [#54](https://github.com/giantswarm/substrate/pull/54) (`renovate.json5`, Renovate off on the line), [#355](https://github.com/giantswarm/substrate/pull/355) and [#411](https://github.com/giantswarm/substrate/pull/411) (the chart default `images.agentgateway` at the agentgateway line's 2.3.5 and 2.3.6), [#429](https://github.com/giantswarm/substrate/pull/429) (its stable 2.4.0).
+
+2026-12-22: the glibc base of atelet and ate-convert (`.circleci/Dockerfile`, `.ko.yaml`) moves to `gcr.io/distroless/base-debian13@sha256:923cd614…`, which carries the fixed libc6 2.41-12+deb13u6, libssl3t64 3.5.10-1~deb13u1, libzstd1 1.5.7+dfsg-1+deb13u1 and zlib1g 1:1.3.dfsg+really1.3.1-1+deb13u1; the old digest failed the publish's Trivy gate on v2.0.0-rc.1.

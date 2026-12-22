@@ -54,7 +54,7 @@ ENTRYPOINT ["/ko-app/atecontroller"]
 
 # atelet runs the node's kubelet credential providers, which some platforms
 # ship dynamically linked: it takes the glibc base, as .ko.yaml says.
-FROM gcr.io/distroless/base-debian13:latest@sha256:f5e95195e998742ff590b7569bae479accce1226e51ae6c3118954030121cdcb AS atelet
+FROM gcr.io/distroless/base-debian13:latest@sha256:923cd61432dc06a56a66d41059814c462411d341c2e5aec92f3f281667a6dd69 AS atelet
 COPY --from=builder /ko-app/atelet /ko-app/atelet
 ENV PATH=$PATH:/ko-app
 ENTRYPOINT ["/ko-app/atelet"]
@@ -106,7 +106,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -mod=vend
     mkdir -p /out/gvisor && tar --zstd -xf /tmp/gvisor.tar.zstd -C /out/gvisor && \
     cp cmd/ateworker-gvisor/kodata/internal_flags.json /out/internal_flags.json
 
-FROM gcr.io/distroless/base-debian13:latest@sha256:f5e95195e998742ff590b7569bae479accce1226e51ae6c3118954030121cdcb AS ate-convert
+FROM gcr.io/distroless/base-debian13:latest@sha256:923cd61432dc06a56a66d41059814c462411d341c2e5aec92f3f281667a6dd69 AS ate-convert
 COPY --from=ate-convert-builder /out/ /opt/ate-convert/
 ENV PATH=$PATH:/opt/ate-convert
 ENTRYPOINT ["/opt/ate-convert/ate-convert"]
